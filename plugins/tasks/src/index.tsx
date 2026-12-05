@@ -2,9 +2,10 @@
 import { definePlugin, PageLink, useActiveTab, useShortcut } from "@lydie/plugin-api";
 import { ListCheckRegular, sidebarItemStyles, WithTooltip } from "@lydie/plugin-api/ui";
 
+import { RecentTasks, TASKS_PATH } from "./RecentTasks.tsx";
 import { TasksView } from "./TasksView.tsx";
 
-export const TASKS_PATH = "/tasks";
+export { TASKS_PATH };
 
 // Laid out as Home's (`HomeLink`): current while the Tasks page is open.
 function TasksLink() {
@@ -39,6 +40,13 @@ export const tasksPlugin = definePlugin({
       component: TasksView,
       title: "Tasks",
       icon: <ListCheckRegular />,
+    });
+    // On the home page, under the favorites: the newest open tasks.
+    ctx.home.register({
+      id: "tasks.recent",
+      placement: "section",
+      order: 20,
+      component: RecentTasks,
     });
     // Just below Home (2), above the documents (10).
     ctx.sidebar.register({ id: "tasks", order: 3, component: TasksLink });

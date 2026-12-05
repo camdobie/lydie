@@ -70,7 +70,13 @@ function show() {
     ops: {},
   } as unknown as Backend;
   const host = {
-    app: { historyScope: () => "app", href: (p: string) => p, open: () => {} },
+    app: {
+      historyScope: () => "app",
+      href: (p: string) => p,
+      open: () => {},
+      workspace: { workspaceId: "w" },
+      storage: { get: () => null, set: () => {} },
+    },
   } as unknown as HostBridge;
   render(
     <BackendProvider backend={backend}>

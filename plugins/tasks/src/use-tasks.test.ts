@@ -1,0 +1,51 @@
+import { expect, test } from "bun:test";
+
+import { findTasks } from "./tasks.ts";
+import { recentOpen, recordSeen, seenKey } from "./use-tasks.ts";
+import type { Row } from "./use-tasks.ts";
+
+const page = (stamp: string, md: string) => ({ stamp, tasks: findTasks(md) });
+
+test("the first time, tasks count as added when their page last changed", () => {
+  const seen = recordSeen(
+    {},
+    new Map([
+      ["old", page("2026-01-01T00:00:00Z", "- [ ] A\n- [ ] B")],
+      ["new", page("2026-06-01T00:00:00Z", "- [x] C")],
+    ]),
+    9e12,
+    true,
+  );
+  const jan = Date.parse("2026-01-01T00:00:00Z");
+  expect(seen[seenKey("old", "- [ ] A")]).toBe(jan);
+  expect(seen[seenKey("old", "- [ ] B")]).toBe(jan + 1);
+  expect(seen[seenKey("new", "- [ ] C")]).toBe(Date.parse("2026-06-01T00:00:00Z"));
+});
+
+test("after that, a new task is as new as now; ticking or moving it keeps its time", () => {
+  const first = recordSeen({}, new Map([["p", page("2026-01-01T00:00:00Z", "- [ ] A")]]), 5, true);
+  const later = recordSeen(first, new Map([["p", page("x", "- [ ] B\n- [x] A")]]), 7e12, false);
+  expect(later[seenKey("p", "- [ ] A")]).toBe(first[seenKey("p", "- [ ] A")]);
+  expect(later[seenKey("p", "- [ ] B")]).toBe(7e12);
+  // Gone from the page: forgotten.
+  const gone = recordSeen(later, new Map([["p", page("y", "- [ ] B")]]), 8e12, false);
+  expect(gone[seenKey("p", "- [ ] A")]).toBeUndefined();
+});
+
+test("recent open tasks, newest first", () => {
+  const row = (text: string, seenAt: number, done = false, line = 0) =>
+    ({
+      text,
+      seenAt,
+      done,
+      line,
+      raw: "",
+      tags: [],
+      docId: "d",
+      page: "P",
+      where: null,
+      allTags: [],
+    }) as Row;
+  const rows = [row("a", 1), row("b", 3), row("c", 2, true), row("d", 3, false, 4), row("e", 0)];
+  expect(recentOpen(rows, 3).map((r) => r.text)).toEqual(["d", "b", "a"]);
+});

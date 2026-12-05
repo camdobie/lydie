@@ -32,6 +32,7 @@ import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { AssistantSuggestion } from "./AssistantSuggestion.tsx";
+import { Favorites } from "./Favorites.tsx";
 import { ImportSuggestions } from "./ImportSuggestions.tsx";
 import { ago, forget, jumpList, rankTitles, recentKey, snippetParts, withKeys } from "./recents.ts";
 import type { Candidate, Opened } from "./recents.ts";
@@ -52,10 +53,12 @@ export function HomeView({ tab }: ViewProps) {
   }, [tab.isFocused]);
   const welcomeId = gettingStartedId(app.workspace.workspaceId);
   // What another feature leads the page with, in place of the box to find or create a page.
-  const lead =
-    useContributions("home")
-      .toSorted((x, y) => (x.order ?? 100) - (y.order ?? 100))
-      .find((def) => def.when?.(app) ?? true) ?? null;
+  const home = useContributions("home")
+    .toSorted((x, y) => (x.order ?? 100) - (y.order ?? 100))
+    .filter((def) => def.when?.(app) ?? true);
+  const lead = home.find((def) => def.placement !== "section") ?? null;
+  // What other features add under the box ("Recent tasks").
+  const sections = home.filter((def) => def.placement === "section");
 
   return (
     <div className="h-full overflow-y-auto" data-testid="home">
@@ -75,6 +78,13 @@ export function HomeView({ tab }: ViewProps) {
         )}
         {!query.trim() && <GettingStarted id={welcomeId} />}
         {!query.trim() && <NewWorkspaceImports welcomeId={welcomeId} />}
+        {!query.trim() && <Favorites />}
+        {!query.trim() &&
+          sections.map((def) => (
+            <ContributionBoundary key={def.id} pluginId={def.pluginId} label="Home">
+              <def.component tab={tab} />
+            </ContributionBoundary>
+          ))}
         {!query.trim() && (
           <JumpBackIn
             opened={opened}

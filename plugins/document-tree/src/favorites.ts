@@ -20,10 +20,17 @@ export function favoritesOf(app: AppApi): Favorites {
     const stored = app.storage.get<unknown>(key);
     return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
   };
+  // A copy in the area every plugin reads (same key), for the home page's favorites.
+  const share = () => {
+    const shared = app.storage.shared;
+    if (shared && JSON.stringify(shared.get(key)) !== JSON.stringify(ids)) shared.set(key, ids);
+  };
   let ids = read();
+  share();
   const listeners = new Set<() => void>();
   const changed = () => {
     ids = read();
+    share();
     for (const listener of [...listeners]) listener();
   };
   // For the lifetime of the app: the store is.

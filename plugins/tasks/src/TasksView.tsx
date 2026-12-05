@@ -1,7 +1,6 @@
 // The Tasks page: every checkbox line in the workspace as a table (task, tags, the page it is
-// in). Each page is read once, then again when it changes; ticking a box edits its note.
-import { docPath, PageLink, useBackend, useOps, useQuery, useWorkspace } from "@lydie/plugin-api";
-import type { Backend, TreeEntry } from "@lydie/plugin-api";
+// in). Ticking a box edits its note.
+import { docPath, PageLink } from "@lydie/plugin-api";
 import {
   Button,
   Checkbox,
@@ -12,106 +11,25 @@ import {
   SearchField,
   Switch,
 } from "@lydie/plugin-api/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 
-import { findTasks, pageTags, toggled, toggleEdit, unique } from "./tasks.ts";
-import type { Task } from "./tasks.ts";
-
-type PageTasks = { stamp: string; tasks: Task[] };
-type Row = Task & { docId: string; page: string; where: string | null; allTags: string[] };
+import { useTasks } from "./use-tasks.ts";
+import type { Row } from "./use-tasks.ts";
 
 // The box, outlined so it shows on both themes (the shared one is a faint shadow only), a
 // little larger, and darker under the pointer. Ticked boxes keep their filled look.
-const BOX =
+export const BOX =
   "mt-0.5 cursor-pointer [&>div]:size-[18px] [&>div]:ring-[1.5px] [&>div]:ring-gray-950/40 " +
   "hover:[&>div]:ring-gray-950/70 dark:[&>div]:ring-white/50 dark:hover:[&>div]:ring-white/80 " +
   "data-[selected]:[&>div]:ring-0";
 
-// Pages read at once while scanning.
-const PARALLEL = 8;
-
-async function readTasks(backend: Backend, id: string): Promise<Task[]> {
-  const [row] = await backend.query("doc.get", { id, includeBody: true });
-  return row?.body ? findTasks(row.body.markdown) : [];
-}
-
 export function TasksView() {
-  const backend = useBackend();
-  const ops = useOps();
-  const workspace = useWorkspace();
-  const tree = useQuery("doc.tree", { workspaceId: workspace.workspaceId });
-  const collections = useQuery("database.list", { workspaceId: workspace.workspaceId });
-  const [found, setFound] = useState<ReadonlyMap<string, PageTasks>>(new Map());
-  const [scanning, setScanning] = useState(true);
+  const { rows, key, isDone, tick, failure, refresh, scanning, loading, error } = useTasks();
   const [showDone, setShowDone] = useState(false);
   const [search, setSearch] = useState("");
-  // Boxes ticked here, shown at once while the note is written.
-  const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(new Map());
   // Tasks completed here stay in the list until the page is left, so a slip is easy to undo.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
-  const [failure, setFailure] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
-  const read = useRef(new Map<string, string>());
 
-  // Read the pages that are new or changed since they were last read.
-  useEffect(() => {
-    if (tree.isLoading && tree.data.length === 0) return;
-    let cancelled = false;
-    const live = tree.data.filter((e) => !e.deletedAt);
-    const stale = live.filter((e) => read.current.get(e.id) !== e.updatedAt);
-    const ids = new Set(live.map((e) => e.id));
-    const run = async () => {
-      setScanning(stale.length > 0);
-      const results = new Map<string, PageTasks>();
-      for (let i = 0; i < stale.length && !cancelled; i += PARALLEL) {
-        const batch = stale.slice(i, i + PARALLEL);
-        const tasks = await Promise.all(
-          batch.map((e) => readTasks(backend, e.id).catch(() => [] as Task[])),
-        );
-        batch.forEach((e, j) => results.set(e.id, { stamp: e.updatedAt, tasks: tasks[j] ?? [] }));
-      }
-      if (cancelled) return;
-      for (const [id, page] of results) read.current.set(id, page.stamp);
-      setFound((prev) => {
-        const next = new Map([...prev].filter(([id]) => ids.has(id)));
-        for (const [id, page] of results) next.set(id, page);
-        return next;
-      });
-      setScanning(false);
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [backend, tree.data, tree.isLoading, round]);
-
-  const rows = useMemo(() => {
-    const byId = new Map<string, TreeEntry>(tree.data.map((e) => [e.id, e]));
-    const collectionIds = new Set(collections.data.map((c) => c.id));
-    const out: Row[] = [];
-    // In the sidebar's order, then down the page.
-    for (const entry of tree.data) {
-      const page = found.get(entry.id);
-      if (!page || page.tasks.length === 0) continue;
-      const parent = entry.parentId ? byId.get(entry.parentId) : undefined;
-      const where = parent
-        ? `${collectionIds.has(parent.id) ? "Collection" : "In"}: ${parent.title || "Untitled"}`
-        : null;
-      const own = pageTags(entry.properties as Record<string, unknown>);
-      for (const task of page.tasks)
-        out.push({
-          ...task,
-          docId: entry.id,
-          page: entry.title || "Untitled",
-          where,
-          allTags: unique([...task.tags, ...own]),
-        });
-    }
-    return out;
-  }, [tree.data, collections.data, found]);
-
-  const key = (r: Row) => `${r.docId}:${r.line}`;
-  const done = (r: Row) => pending.get(key(r)) ?? r.done;
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows.filter(
     (r) =>
@@ -121,51 +39,10 @@ export function TasksView() {
       ),
   );
   const openCount = rows.filter((r) => !r.done).length;
-
-  const tick = async (row: Row, value: boolean) => {
-    const k = key(row);
-    setPending((p) => new Map(p).set(k, value));
-    if (value) setKept((s) => new Set(s).add(k));
-    setFailure(null);
-    const label = value ? "Complete task" : "Reopen task";
-    try {
-      const [doc] = await backend.query("doc.get", { id: row.docId, includeBody: true });
-      const markdown = doc?.body?.markdown;
-      if (markdown === undefined) throw new Error("The page could not be read.");
-      const edit = toggleEdit(markdown, row, value);
-      if (edit) {
-        await ops.doc.updateBody(
-          { id: row.docId, edits: [{ type: "replace", ...edit }] },
-          { label },
-        );
-      } else {
-        const whole = toggled(markdown, row, value);
-        if (whole === null) throw new Error("The task has changed in its page. Showing it again.");
-        await ops.doc.updateBody(
-          { id: row.docId, markdown: whole, expectedVersion: doc?.body?.version },
-          { label },
-        );
-      }
-      const tasks = await readTasks(backend, row.docId);
-      setFound((prev) => {
-        const page = prev.get(row.docId);
-        return new Map(prev).set(row.docId, { stamp: page?.stamp ?? "", tasks });
-      });
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : String(error));
-      read.current.delete(row.docId);
-      setRound((r) => r + 1);
-    } finally {
-      setPending((p) => {
-        const next = new Map(p);
-        next.delete(k);
-        return next;
-      });
-    }
+  const press = (r: Row, value: boolean) => {
+    if (value) setKept((s) => new Set(s).add(key(r)));
+    void tick(r, value);
   };
-
-  const error = tree.error ?? collections.error;
-  const loading = (tree.isLoading && tree.data.length === 0) || (scanning && rows.length === 0);
 
   return (
     <div
@@ -191,10 +68,7 @@ export function TasksView() {
           size="icon-sm"
           aria-label="Read all pages again"
           isDisabled={scanning}
-          onPress={() => {
-            read.current.clear();
-            setRound((r) => r + 1);
-          }}
+          onPress={refresh}
         >
           <Refresh2Regular aria-hidden className={scanning ? "animate-spin" : undefined} />
         </Button>
@@ -230,7 +104,7 @@ export function TasksView() {
             </thead>
             <tbody>
               {shown.map((r) => {
-                const isDone = done(r);
+                const done = isDone(r);
                 return (
                   <tr
                     key={key(r)}
@@ -239,14 +113,14 @@ export function TasksView() {
                   >
                     <td className="py-1.5">
                       <Checkbox
-                        aria-label={`${isDone ? "Reopen" : "Complete"} “${r.text || "Untitled task"}”`}
-                        isSelected={isDone}
-                        onChange={(value) => void tick(r, value)}
+                        aria-label={`${done ? "Reopen" : "Complete"} “${r.text || "Untitled task"}”`}
+                        isSelected={done}
+                        onChange={(value) => press(r, value)}
                         className={BOX}
                       />
                     </td>
                     <td
-                      className={`py-1.5 pr-3 break-words ${isDone ? "text-gray-400 line-through" : "text-gray-900"}`}
+                      className={`py-1.5 pr-3 break-words ${done ? "text-gray-400 line-through" : "text-gray-900"}`}
                     >
                       {r.text || <span className="text-gray-400">Untitled task</span>}
                     </td>

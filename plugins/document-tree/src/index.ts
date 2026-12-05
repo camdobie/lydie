@@ -14,6 +14,8 @@ export const documentTreePlugin = definePlugin({
   description: "The sidebar tree of documents: open, create, rename, move and delete.",
   activate(ctx) {
     const { app } = ctx;
+    // Shares the favorites with the home page from the start (see favoritesOf).
+    favoritesOf(app);
     ctx.sidebar.register({
       id: "documents",
       title: "Documents",

@@ -561,10 +561,13 @@ export type PluginStorage = {
 
 // What the home page (the new-tab page) leads with, in place of its box to find or create a
 // page: the first one whose `when` allows it, by `order`. The rest of the page (where the person
-// was) stays under it.
+// was) stays under it. With `placement: "section"` it is instead one of the sections under the
+// box ("Recent tasks"), all of them shown, by `order`, above "Jump back in"; a section with
+// nothing to show renders nothing.
 export type HomeLeadDef = {
   id: string;
   order?: number;
+  placement?: "lead" | "section";
   // Not offered when false (a lead that needs something this window lacks).
   when?: (app: AppApi) => boolean;
   component: ComponentType<{ tab: TabInfo }>;
