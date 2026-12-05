@@ -96,7 +96,7 @@ export function TasksView() {
           <table className="w-full table-fixed border-collapse text-sm" aria-label="Tasks">
             <thead>
               <tr className="border-b border-gray-950/8 text-left text-xs font-medium text-gray-500">
-                <th className="w-8 py-1.5" aria-label="Done" />
+                <th className="w-10 py-1.5" aria-label="Done" />
                 <th className="py-1.5 pr-3 font-medium">Task</th>
                 <th className="w-[22%] py-1.5 pr-3 font-medium">Tag</th>
                 <th className="w-[28%] py-1.5 font-medium">Page</th>
@@ -111,7 +111,7 @@ export function TasksView() {
                     className="border-b border-gray-950/5 align-top hover:bg-gray-950/2"
                     data-testid="task-row"
                   >
-                    <td className="py-1.5">
+                    <td className="py-1.5 pl-1">
                       <Checkbox
                         aria-label={`${done ? "Reopen" : "Complete"} “${r.text || "Untitled task"}”`}
                         isSelected={done}
