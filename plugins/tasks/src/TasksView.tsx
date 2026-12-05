@@ -277,9 +277,10 @@ function PageTasks({
   // Tags the whole page has (its `tags`), once by its name rather than on every task.
   const pageTags = first.allTags.filter((t) => tasks.every((r) => r.allTags.includes(t)));
   return (
-    <div className="flex flex-col px-2">
+    // A page after another gets room above its title, so the two do not run together.
+    <div className="flex flex-col px-2 not-first:mt-3">
       {heading && (
-        <div className="flex items-center gap-2 px-2 pt-2 pb-0.5">
+        <div className="mx-2 mt-2 mb-1 flex items-center gap-2 border-b border-gray-950/8 pb-1.5">
           <PageLink
             path={docPath(first.docId)}
             className="min-w-0 truncate text-xs font-medium text-gray-500 hover:text-gray-900 hover:underline"
