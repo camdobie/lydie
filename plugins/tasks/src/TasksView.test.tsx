@@ -104,16 +104,18 @@ function show() {
   return { execute, bodies };
 }
 
-test("one card per page, with its tasks, tags and where it is", async () => {
+test("a card per folder or collection, its pages inside with their tasks and tags", async () => {
   show();
   await waitFor(() => expect(screen.getAllByTestId("task-row").length).toBe(3));
-  const cards = screen.getAllByTestId("task-card");
-  expect(cards.length).toBe(2);
-  const wedding = screen.getByRole("region", { name: "Wedding" }).textContent ?? "";
-  expect(wedding).toContain("Send the setlist");
-  expect(wedding).toContain("vivid");
-  expect(wedding).toContain("gigs");
-  expect(wedding).toContain("Collection: VIVID Gigs");
+  // VIVID Gigs (a collection, with the Wedding page in it) and Shopping (a page at the top).
+  expect(screen.getAllByTestId("task-card").length).toBe(2);
+  const gigs = screen.getByRole("region", { name: "VIVID Gigs" }).textContent ?? "";
+  expect(gigs).toContain("Collection");
+  expect(gigs).toContain("Wedding");
+  expect(gigs).toContain("Send the setlist");
+  expect(gigs).toContain("vivid");
+  expect(gigs).toContain("gigs");
+  expect(screen.getByRole("region", { name: "Shopping" }).textContent).toContain("Muffins");
   expect(screen.queryByText("Book the van")).toBeNull();
   expect(screen.getByText("3 open")).toBeTruthy();
 });

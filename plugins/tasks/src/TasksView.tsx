@@ -15,8 +15,8 @@ import {
 } from "@lydie/plugin-api/ui";
 import { useState } from "react";
 
-import { byPage, useTasks } from "./use-tasks.ts";
-import type { Row } from "./use-tasks.ts";
+import { bySection, useTasks } from "./use-tasks.ts";
+import type { Row, Section } from "./use-tasks.ts";
 
 // The box, outlined so it shows on both themes (the shared one is a faint shadow only), a
 // little larger, and darker under the pointer. Ticked boxes keep their filled look.
@@ -123,11 +123,13 @@ export function TasksView() {
             }
           />
         ) : layout === "cards" ? (
-          <div className="grid grid-cols-1 items-start gap-3 pt-1 md:grid-cols-2">
-            {byPage(shown).map((group) => (
-              <PageCard
-                key={group.docId}
-                tasks={group.tasks}
+          // Packed into columns, so a short card sits under the one above it, not beside a tall
+          // one's empty space.
+          <div className="columns-1 gap-3 pt-1 md:columns-2">
+            {bySection(shown).map((section) => (
+              <SectionCard
+                key={section.id}
+                section={section}
                 taskKey={key}
                 isDone={isDone}
                 onPress={press}
@@ -198,9 +200,6 @@ export function TasksView() {
   );
 }
 
-// How many of a page's tasks a card shows before "Show all".
-const CARD_LIMIT = 5;
-
 function Tags({ tags }: { tags: readonly string[] }) {
   if (tags.length === 0) return null;
   return (
@@ -214,52 +213,90 @@ function Tags({ tags }: { tags: readonly string[] }) {
   );
 }
 
-// One page: its title and where it is, then its newest tasks (the rest behind "Show all").
-function PageCard({
-  tasks,
-  taskKey,
-  isDone,
-  onPress,
-}: {
-  tasks: readonly Row[];
+type TaskProps = {
   taskKey: (r: Row) => string;
   isDone: (r: Row) => boolean;
   onPress: (r: Row, value: boolean) => void;
-}) {
+};
+
+const KIND: Record<Section["kind"], string | null> = {
+  collection: "Collection",
+  folder: "Folder",
+  page: null,
+};
+
+// A folder or collection: its pages as small headings, each with its newest tasks. A page at the
+// top of the workspace is a card of its own, without a heading inside.
+function SectionCard({ section, ...props }: { section: Section } & TaskProps) {
+  const own = section.kind === "page";
+  const first = section.pages[0];
+  if (!first) return null;
+  const linkId = own ? first.docId : section.id;
+  return (
+    <section
+      aria-label={section.title}
+      className="mb-3 flex break-inside-avoid flex-col rounded-xl border border-gray-950/8 bg-surface"
+      data-testid="task-card"
+    >
+      <header className="flex items-baseline gap-2 px-4 pt-3 pb-1">
+        <PageLink
+          path={docPath(linkId)}
+          className="min-w-0 truncate font-medium text-gray-900 underline-offset-2 hover:underline"
+        >
+          {section.title}
+        </PageLink>
+        {KIND[section.kind] && (
+          <span className="shrink-0 text-xs text-gray-400">{KIND[section.kind]}</span>
+        )}
+        <span className="grow" />
+        <span className="shrink-0 text-xs text-gray-400">{section.count}</span>
+      </header>
+      <div className="flex flex-col pb-2">
+        {section.pages.map((page) => (
+          <PageTasks key={page.docId} tasks={page.tasks} heading={!own} {...props} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// How many of a page's tasks show before "Show all".
+const PAGE_LIMIT = 5;
+
+function PageTasks({
+  tasks,
+  heading,
+  taskKey,
+  isDone,
+  onPress,
+}: { tasks: readonly Row[]; heading: boolean } & TaskProps) {
   const [all, setAll] = useState(false);
   const first = tasks[0];
   if (!first) return null;
-  const shown = all ? tasks : tasks.slice(0, CARD_LIMIT);
-  const hidden = tasks.length - shown.length;
-  // Tags the whole page has (its `tags`), once at the top rather than on every task.
+  const shown = all ? tasks : tasks.slice(0, PAGE_LIMIT);
+  // Tags the whole page has (its `tags`), once by its name rather than on every task.
   const pageTags = first.allTags.filter((t) => tasks.every((r) => r.allTags.includes(t)));
   return (
-    <section
-      aria-label={first.page}
-      className="flex flex-col rounded-xl border border-gray-950/8 bg-surface"
-      data-testid="task-card"
-    >
-      <header className="flex items-start gap-2 border-b border-gray-950/6 px-4 pt-3 pb-2.5">
-        <div className="flex min-w-0 grow flex-col">
+    <div className="flex flex-col px-2">
+      {heading && (
+        <div className="flex items-center gap-2 px-2 pt-2 pb-0.5">
           <PageLink
             path={docPath(first.docId)}
-            className="truncate font-medium text-gray-900 underline-offset-2 hover:underline"
+            className="min-w-0 truncate text-xs font-medium text-gray-500 hover:text-gray-900 hover:underline"
           >
             {first.page}
           </PageLink>
-          {first.where && <span className="truncate text-xs text-gray-500">{first.where}</span>}
+          <Tags tags={pageTags} />
         </div>
-        <Tags tags={pageTags} />
-        <span className="shrink-0 pt-0.5 text-xs text-gray-400">{tasks.length}</span>
-      </header>
-      <ul className="flex flex-col px-2 py-1.5">
+      )}
+      <ul className="flex flex-col">
         {shown.map((r) => {
           const done = isDone(r);
-          const own = r.allTags.filter((t) => !pageTags.includes(t));
+          const own = r.allTags.filter((t) => !heading || !pageTags.includes(t));
           return (
             <li
               key={taskKey(r)}
-              className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-gray-950/3"
+              className="flex items-start gap-2.5 rounded-lg px-2 py-1 text-sm hover:bg-gray-950/3"
               data-testid="task-row"
             >
               <Checkbox
@@ -278,15 +315,15 @@ function PageCard({
           );
         })}
       </ul>
-      {(hidden > 0 || all) && tasks.length > CARD_LIMIT && (
+      {tasks.length > PAGE_LIMIT && (
         <button
           type="button"
-          className="mx-2 mb-2 rounded-lg px-2 py-1 text-left text-xs text-gray-500 hover:bg-gray-950/3 hover:text-gray-900"
+          className="rounded-lg px-2 py-1 text-left text-xs text-gray-500 hover:bg-gray-950/3 hover:text-gray-900"
           onClick={() => setAll(!all)}
         >
           {all ? "Show fewer" : `Show all ${tasks.length}`}
         </button>
       )}
-    </section>
+    </div>
   );
 }

@@ -13,6 +13,10 @@ export type Row = Task & {
   docId: string;
   page: string;
   where: string | null;
+  // The card it goes on: the folder or collection the page is in, or the page itself at the top.
+  sectionId: string;
+  section: string;
+  sectionKind: "collection" | "folder" | "page";
   allTags: string[];
   // When this task was first found (ms): the newest are the most recently added.
   seenAt: number;
@@ -149,6 +153,9 @@ export function useTasks() {
           docId: entry.id,
           page: entry.title || "Untitled",
           where,
+          sectionId: parent?.id ?? entry.id,
+          section: parent ? parent.title || "Untitled" : entry.title || "Untitled",
+          sectionKind: parent ? (collectionIds.has(parent.id) ? "collection" : "folder") : "page",
           allTags: unique([...task.tags, ...own]),
           seenAt: seen[seenKey(entry.id, task.raw)] ?? 0,
         });
@@ -224,4 +231,33 @@ export function byPage(rows: readonly Row[]): { docId: string; tasks: Row[] }[] 
   return [...groups]
     .map(([docId, tasks]) => ({ docId, tasks: tasks.toSorted(newest) }))
     .toSorted((a, b) => (a.tasks[0] && b.tasks[0] ? newest(a.tasks[0], b.tasks[0]) : 0));
+}
+
+export type Section = {
+  id: string;
+  title: string;
+  kind: Row["sectionKind"];
+  pages: { docId: string; tasks: Row[] }[];
+  count: number;
+};
+
+// Pages by the folder or collection they are in (a page at the top is its own section), the
+// section and the page with the newest task first.
+export function bySection(rows: readonly Row[]): Section[] {
+  const sections = new Map<string, Row[]>();
+  for (const r of rows) sections.set(r.sectionId, [...(sections.get(r.sectionId) ?? []), r]);
+  const newest = (a: { tasks: Row[] }, b: { tasks: Row[] }) => {
+    const x = a.tasks[0];
+    const y = b.tasks[0];
+    return x && y ? y.seenAt - x.seenAt || y.line - x.line : 0;
+  };
+  return [...sections]
+    .map(([id, list]) => {
+      const pages = byPage(list);
+      const first = list[0]!;
+      return { id, title: first.section, kind: first.sectionKind, pages, count: list.length };
+    })
+    .toSorted((a, b) =>
+      newest({ tasks: a.pages[0]?.tasks ?? [] }, { tasks: b.pages[0]?.tasks ?? [] }),
+    );
 }

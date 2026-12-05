@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { findTasks } from "./tasks.ts";
-import { byPage, recentOpen, recordSeen, seenKey } from "./use-tasks.ts";
+import { byPage, bySection, recentOpen, recordSeen, seenKey } from "./use-tasks.ts";
 import type { Row } from "./use-tasks.ts";
 
 const page = (stamp: string, md: string) => ({ stamp, tasks: findTasks(md) });
@@ -44,6 +44,9 @@ test("recent open tasks, newest first", () => {
       docId: "d",
       page: "P",
       where: null,
+      sectionId: "d",
+      section: "S",
+      sectionKind: "page",
       allTags: [],
     }) as Row;
   const rows = [row("a", 1), row("b", 3), row("c", 2, true), row("d", 3, false, 4), row("e", 0)];
@@ -62,11 +65,44 @@ test("by page: each page's newest first, the page with the newest task first", (
       docId,
       page: docId,
       where: null,
+      sectionId: docId,
+      section: "S",
+      sectionKind: "page",
       allTags: [],
     }) as Row;
   const groups = byPage([row("a", 1), row("b", 5), row("a", 9), row("b", 2)]);
   expect(groups.map((g) => [g.docId, g.tasks.map((t) => t.seenAt)])).toEqual([
     ["a", [9, 1]],
     ["b", [5, 2]],
+  ]);
+});
+
+test("by section: pages of one folder share a card, newest first", () => {
+  const row = (docId: string, sectionId: string, seenAt: number) =>
+    ({
+      text: docId,
+      seenAt,
+      done: false,
+      line: 0,
+      raw: "",
+      tags: [],
+      docId,
+      page: docId,
+      where: null,
+      sectionId,
+      section: sectionId,
+      sectionKind: sectionId === docId ? "page" : "folder",
+      allTags: [],
+    }) as Row;
+  const sections = bySection([
+    row("todo", "dash", 5),
+    row("tax", "dash", 9),
+    row("cafes", "places", 1),
+    row("solo", "solo", 7),
+  ]);
+  expect(sections.map((s) => [s.id, s.kind, s.count, s.pages.map((p) => p.docId)])).toEqual([
+    ["dash", "folder", 2, ["tax", "todo"]],
+    ["solo", "page", 1, ["solo"]],
+    ["places", "folder", 1, ["cafes"]],
   ]);
 });
