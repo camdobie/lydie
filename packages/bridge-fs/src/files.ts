@@ -17,6 +17,8 @@ export type VaultStat = {
   // Milliseconds since the epoch, whole.
   readonly mtime: number;
   readonly size: number;
+  // When the file was made (ms since the epoch), where the disk keeps it (macOS, Windows).
+  readonly birthtime?: number;
 };
 
 export type VaultDirEntry = { readonly name: string; readonly kind: VaultEntryKind };

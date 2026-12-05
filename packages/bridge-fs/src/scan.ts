@@ -5,7 +5,7 @@ import { baseName, filePath, isHiddenName, joinKey, MD, TEMP_MARKER } from "./pa
 export type DiskEntry = {
   key: string;
   // The Markdown file `<key>.md`, if there is one.
-  file: { mtime: number; size: number } | null;
+  file: { mtime: number; size: number; birthtime?: number } | null;
   // Whether the folder `<key>/` exists.
   dir: boolean;
   // Names of the `.base` files directly inside the folder (a database's definition, see databases.ts).
@@ -65,7 +65,12 @@ export async function scan(
         if (options.excluded(key)) continue;
         stats.push(
           files.stat(joinKey(dirKey, d.name)).then((info) => {
-            if (info) entry(key).file = { mtime: info.mtime, size: info.size };
+            if (info)
+              entry(key).file = {
+                mtime: info.mtime,
+                size: info.size,
+                ...(info.birthtime ? { birthtime: info.birthtime } : {}),
+              };
           }),
         );
       }
@@ -81,7 +86,12 @@ export async function scan(
   // The start key itself: its file and folder.
   if (!isHiddenName(baseName(start)) || start.startsWith(".")) {
     const [file, dir] = await Promise.all([files.stat(filePath(start)), files.stat(start)]);
-    if (file?.kind === "file") entry(start).file = { mtime: file.mtime, size: file.size };
+    if (file?.kind === "file")
+      entry(start).file = {
+        mtime: file.mtime,
+        size: file.size,
+        ...(file.birthtime ? { birthtime: file.birthtime } : {}),
+      };
     if (dir?.kind === "dir") {
       entry(start).dir = true;
       await walk(start);

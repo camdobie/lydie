@@ -84,6 +84,7 @@ const PATCH_COLUMNS: Record<keyof DocPatch, string> = {
   title: "title",
   sortKey: "sort_key",
   properties: "properties",
+  createdAt: "created_at",
   updatedAt: "updated_at",
   deletedAt: "deleted_at",
   updatedBy: "updated_by",

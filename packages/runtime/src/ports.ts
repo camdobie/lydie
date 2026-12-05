@@ -39,7 +39,14 @@ import type {
 export type DocPatch = Partial<
   Pick<
     Document,
-    "parentId" | "title" | "sortKey" | "properties" | "updatedAt" | "deletedAt" | "updatedBy"
+    | "parentId"
+    | "title"
+    | "sortKey"
+    | "properties"
+    | "createdAt"
+    | "updatedAt"
+    | "deletedAt"
+    | "updatedBy"
   >
 >;
 

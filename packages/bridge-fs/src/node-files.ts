@@ -53,6 +53,8 @@ export function nodeVaultFiles(root: string, options: NodeVaultFilesOptions = {}
           kind: info.isFile() ? "file" : info.isDirectory() ? "dir" : "other",
           mtime: Math.floor(info.mtimeMs),
           size: info.size,
+          // 0 (or the epoch) where the file system does not keep it.
+          ...(info.birthtimeMs > 0 ? { birthtime: Math.floor(info.birthtimeMs) } : {}),
         };
       } catch (error) {
         if (isMissing(error)) return null;

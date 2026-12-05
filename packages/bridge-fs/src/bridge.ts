@@ -124,6 +124,13 @@ type Entry = {
 
 type Read = { text: string; hash: string; content: FileContent; mtime: number; size: number };
 
+// The earlier of an ISO date and a file's birth time (ms), as ISO; the date when there is none.
+export function earliest(iso: string, birthtime: number | undefined): string {
+  if (!birthtime) return iso;
+  const at = Date.parse(iso);
+  return Number.isNaN(at) || birthtime < at ? new Date(birthtime).toISOString() : iso;
+}
+
 type Observed = DiskEntry & { read?: Read | null };
 
 type Plan = {
@@ -667,6 +674,15 @@ export class Bridge {
       if (read || previousKey !== entry.key) this.noteId(entry, previousKey);
       touched.push(entry);
     };
+    // When each file was made, where the disk says: a document's created date is the earlier of
+    // that and the one it has (Lydie first saw most files long after they were written).
+    const births = new Map<string, number>();
+    const born = (id: string, obs: Observed) => {
+      if (obs.file?.birthtime) births.set(id, obs.file.birthtime);
+    };
+    for (const p of [...plan.same, ...trashPlan.same, ...plan.moved, ...trashPlan.moved])
+      born(p.entry.id, p.obs);
+    for (const c of [...plan.created, ...trashPlan.created]) born(c.id, c.obs);
     for (const p of [...plan.same, ...trashPlan.same]) {
       if (p.changed || p.entry.mtime !== p.obs.file?.mtime || p.entry.dir !== p.obs.dir) {
         apply(p.entry, p.obs, p.obs.read);
@@ -716,7 +732,10 @@ export class Bridge {
         title,
         sortKey,
         properties,
-        createdAt: existing?.createdAt ?? (entry.mtime ? new Date(entry.mtime).toISOString() : now),
+        createdAt: earliest(
+          existing?.createdAt ?? (entry.mtime ? new Date(entry.mtime).toISOString() : now),
+          births.get(entry.id),
+        ),
         updatedAt: existing?.updatedAt ?? (entry.mtime ? new Date(entry.mtime).toISOString() : now),
         deletedAt: record?.deletedAt ?? null,
         createdBy: existing?.createdBy ?? BRIDGE_REF,
@@ -752,6 +771,9 @@ export class Bridge {
           updated++;
           if (patch.title) retitled.push(doc);
         }
+        // Only the date it was made, from the file: not an edit, so "edited" stays as it was.
+        if (existing.createdAt !== doc.createdAt)
+          await tx.docs.update(doc.id, { createdAt: doc.createdAt });
       }
     });
 

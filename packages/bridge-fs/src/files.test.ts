@@ -36,11 +36,14 @@ describe.each(implementations)("%s files", (_name, make) => {
     const state = await readFileState(files, "Deep/Folder/Note.md");
     expect(state).toMatchObject({ text: "héllo\n", mtime: written.mtime, size: written.size });
     expect(written.size).toBe(7);
-    expect(await files.stat("Deep/Folder/Note.md")).toEqual({
+    expect(await files.stat("Deep/Folder/Note.md")).toMatchObject({
       kind: "file",
       mtime: written.mtime,
       size: 7,
     });
+    // Where the disk keeps when a file was made (macOS, Windows), it is no later than its mtime.
+    const { birthtime } = (await files.stat("Deep/Folder/Note.md")) ?? {};
+    if (birthtime !== undefined) expect(birthtime).toBeLessThanOrEqual(written.mtime);
     expect((await files.stat("Deep"))?.kind).toBe("dir");
     expect(await files.list("Deep")).toEqual([{ name: "Folder", kind: "dir" }]);
     expect((await files.list(""))?.map((e) => e.name)).toEqual(["Deep"]);
