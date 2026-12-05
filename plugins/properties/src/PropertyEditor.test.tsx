@@ -124,7 +124,7 @@ describe("option editors", () => {
   test("select: recolouring an option is an operation", () => {
     executed.length = 0;
     const { getByLabelText } = setup(select, "Todo");
-    fireEvent.click(getByLabelText("Colour of Done"));
+    fireEvent.click(getByLabelText("Options for Done"));
     fireEvent.click(getByLabelText("blue"));
     expect(executed).toEqual([
       {

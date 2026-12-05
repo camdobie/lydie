@@ -22,6 +22,7 @@ import { useAgentRows } from "../AgentRun.tsx";
 import { Card } from "../Card.tsx";
 import { useViewContext } from "../context.tsx";
 import { OBJECT_COVER_HEIGHT } from "../CoverObject.tsx";
+import { isMenuKey, useRowMenu } from "../row-menu.tsx";
 import {
   BOARD_CARD,
   BOARD_COLUMN,
@@ -209,6 +210,8 @@ function BoardColumn({
   const ctx = useViewContext();
   const { view, params } = ctx;
   const app = useApp();
+  // Right-click (or the menu key) on a card: the pages' menu.
+  const menu = useRowMenu();
   const [limit, setLimit] = useState(PAGE);
   const [dropAt, setDropAt] = useState<number | null>(null);
   // The card being dragged from this column, faded in its place.
@@ -449,6 +452,10 @@ function BoardColumn({
                 setDragging(row.id);
               }}
               onDragEnd={() => setDragging(null)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                menu.open([{ id: row.id, title: row.title }], event.clientX, event.clientY);
+              }}
               className={`group/card relative cursor-pointer ${BOARD_CARD} outline-solid outline-0 outline-offset-2 outline-blue-600 transition-[box-shadow,opacity] duration-150 hover:shadow-sm hover:ring-gray-950/[0.12] has-[:focus-visible]:outline-2 data-dragging:opacity-40`}
             >
               {/* Covers the card under its relation chips and grip, which are positioned and
@@ -457,6 +464,12 @@ function BoardColumn({
                 path={docPath(row.id)}
                 title={row.title}
                 onOpen={(mode) => openCard(row, mode)}
+                onKeyDown={(event) => {
+                  if (!isMenuKey(event)) return;
+                  event.preventDefault();
+                  const box = event.currentTarget.getBoundingClientRect();
+                  menu.open([{ id: row.id, title: row.title }], box.left, box.bottom);
+                }}
                 className="absolute inset-0 rounded-[inherit] outline-none"
               >
                 <span className="sr-only">Open {row.title || "Untitled"}</span>
@@ -507,6 +520,7 @@ function BoardColumn({
         <AddRegular aria-hidden data-icon="inline-start" />
         New page
       </Button>
+      {menu.element}
     </div>
   );
 }

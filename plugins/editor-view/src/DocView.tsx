@@ -1082,6 +1082,22 @@ function TitleField({
     el.style.height = "0px";
     el.style.height = `${el.scrollHeight}px`;
   }, [value, ref]);
+  // And again when its width changes: a page opened in the side panel mounts while the panel is
+  // still narrow (sliding in, or before its width is set), where the title wraps onto many lines;
+  // measured only then, it kept that height once the panel had widened.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      el.style.height = "0px";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
 
   useEffect(() => {
     if (autoFocus) ref.current?.focus();

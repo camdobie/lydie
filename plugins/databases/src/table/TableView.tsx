@@ -71,6 +71,7 @@ import { useViewContext } from "../context.tsx";
 import type { CreateRowOp } from "../context.tsx";
 import { useFilterUi } from "../filter-ui.tsx";
 import { scrollParent, shownOf } from "../flow-scroll.ts";
+import { isMenuKey, useRowMenu } from "../row-menu.tsx";
 import { PLACEHOLDERS } from "../skeleton.tsx";
 import { tableFromRows } from "../table-import.ts";
 import { writeTable } from "../table-write.ts";
@@ -277,6 +278,22 @@ export function TableView({ flow = false }: { flow?: boolean }) {
   const rowAtPosition = (position: number): ViewRow | undefined =>
     result.rows[position - result.offset];
   const rowAt = (row: number): ViewRow | undefined => rowAtPosition(rowItems[row]?.position ?? -1);
+  // Right-click on a page (or the menu key on the active cell): the pages' menu, for every picked
+  // page when the one under the pointer is picked.
+  const rowMenu = useRowMenu();
+  const openRowMenu = (index: number, x: number, y: number) => {
+    const row = rowAt(index);
+    if (!row) return;
+    const picked = store.getState().rows.ids;
+    if (picked.size > 1 && picked.has(row.id)) {
+      const titles = new Map(result.rows.map((r) => [r.id, r.title]));
+      rowMenu.open(
+        [...picked].map((id) => ({ id, title: titles.get(id) ?? "" })),
+        x,
+        y,
+      );
+    } else rowMenu.open([{ id: row.id, title: row.title }], x, y);
+  };
   // The rows of the page open in the panel (more than one when it shows in several groups).
   const peekedRows = useMemo(() => {
     const out: number[] = [];
@@ -792,6 +809,14 @@ export function TableView({ flow = false }: { flow?: boolean }) {
   ) => {
     const state = store.getState();
     if (state.mode.kind === "editing" || (!rescued && event.target !== scroller.current)) return;
+    const menuAt = state.selection?.focus;
+    if (isMenuKey(event) && menuAt) {
+      event.preventDefault();
+      const cell = document.getElementById(cellId(gridId, menuAt.row, Math.max(menuAt.col, 0)));
+      const box = (cell ?? scroller.current)?.getBoundingClientRect();
+      if (box) openRowMenu(menuAt.row, box.left, box.bottom);
+      return;
+    }
     const command = keyCommand(event, state, {
       page: Math.max(1, Math.floor((readScroll().height - HEADER - FOOTER) / rowHeight) - 1),
       editable: (col) => {
@@ -1243,6 +1268,18 @@ export function TableView({ flow = false }: { flow?: boolean }) {
         onPaste={onPaste}
         onPointerDown={onPointerDown}
         onClick={onClick}
+        onContextMenu={(event) => {
+          const el = event.target as HTMLElement;
+          if (el.closest("[role=columnheader], input, textarea, [contenteditable=true]")) return;
+          const hit = hitAt(
+            event.clientX,
+            event.clientY,
+            scroller.current!.getBoundingClientRect(),
+          );
+          if (hit.row < 0 || !rowAt(hit.row)) return;
+          event.preventDefault();
+          openRowMenu(hit.row, event.clientX, event.clientY);
+        }}
         className={`relative outline-none ${flow ? "overflow-x-auto overflow-y-hidden" : "min-h-0 grow overflow-auto"}`}
       >
         <div
@@ -1312,6 +1349,7 @@ export function TableView({ flow = false }: { flow?: boolean }) {
         onChange={writeValue}
         onClose={closeEditor}
       />
+      {rowMenu.element}
     </div>
   );
 }

@@ -1,12 +1,29 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/interactive-supports-focus, jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-element-interactions -- the month grid is an ARIA grid of positioned days; days are reached through their buttons */
 // The calendar: month or week, rows placed by a date property. Drag an event to another day to
 // move it, drag its edges to change a range, click a day to create a row on it.
-import { docPath, PageLink, useApp, useBackend, useOps, useTab } from "@lydie/plugin-api";
-import { todayIso, useDatabaseView } from "@lydie/plugin-api/databases";
+import {
+  docPath,
+  moveToTrash,
+  PageLink,
+  useApp,
+  useBackend,
+  useOps,
+  useTab,
+} from "@lydie/plugin-api";
+import {
+  isEmptyValue,
+  PropertyValueView,
+  relatedRows,
+  rowValue,
+  todayIso,
+  useDatabaseView,
+} from "@lydie/plugin-api/databases";
 import type { DatabaseProperty, ViewRow } from "@lydie/plugin-api/databases";
 import {
   AddRegular,
   Button,
+  CalendarRegular,
+  Delete2Regular,
   EmptyState,
   focusRingInsetClass,
   LeftRegular,
@@ -19,6 +36,8 @@ import type { DragEvent } from "react";
 
 import { useAgentRows } from "../AgentRun.tsx";
 import { useViewContext } from "../context.tsx";
+import { isMenuKey, useRowMenu } from "../row-menu.tsx";
+import { visibleColumns } from "../view-model.ts";
 import { addDays, gridDays, monthLabel, moveDate, shiftAnchor, span } from "./calendar-model.ts";
 import type { CalendarMode } from "./calendar-model.ts";
 
@@ -38,6 +57,12 @@ export function CalendarView(_props: { maxHeight?: number | undefined }) {
   const property = (definition.properties.find((p) => p.id === layout.calendarPropertyId) ??
     definition.properties.find((p) => p.type === "date")) as DatabaseProperty | undefined;
   const mode: CalendarMode = layout.calendarMode ?? "month";
+  // The properties switched on in Display, under each page's name: not the name itself, not the
+  // date the calendar places it by (its day says that), and not buttons.
+  const shownColumns = visibleColumns(definition, view).filter(
+    (c) =>
+      c.property.type !== "title" && c.property.type !== "button" && c.property.id !== property?.id,
+  );
   const [anchor, setAnchor] = useState(todayIso());
   const [over, setOver] = useState<string | null>(null);
   const days = gridDays(anchor, mode);
@@ -61,6 +86,29 @@ export function CalendarView(_props: { maxHeight?: number | undefined }) {
       : null,
   );
   useAgentRows(result.rows);
+  // Right-click (or the menu key) on an event: the pages' menu, plus clearing the date.
+  const menu = useRowMenu({
+    extra: [{ id: "clear-date", label: "Remove from calendar", icon: <CalendarRegular /> }],
+    onExtra: (action, rows) => {
+      if (action !== "clear-date" || !property) return;
+      void ops.database
+        .setValues(
+          {
+            databaseId: ctx.databaseId,
+            rowIds: rows.map((r) => r.id),
+            set: { [property.id]: null },
+          },
+          { label: "Remove date" },
+        )
+        .catch((error: unknown) =>
+          app.notify({
+            title: "Could not remove the date",
+            description: error instanceof Error ? error.message : String(error),
+            kind: "error",
+          }),
+        );
+    },
+  });
 
   if (!property) {
     return (
@@ -277,7 +325,18 @@ export function CalendarView(_props: { maxHeight?: number | undefined }) {
                     data-event={row.id}
                     draggable
                     onDragStart={(event) => startDrag(event, row, "move", day)}
-                    className={`group/event relative flex items-center rounded bg-blue-100 px-1 text-xs text-blue-950 ${start !== end ? (day === start ? "rounded-r-none" : day === end ? "rounded-l-none" : "rounded-none") : ""}`}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      menu.open([row], event.clientX, event.clientY);
+                    }}
+                    onKeyDown={(event) => {
+                      if (!isMenuKey(event)) return;
+                      event.preventDefault();
+                      const box = event.currentTarget.getBoundingClientRect();
+                      menu.open([row], box.left, box.bottom);
+                    }}
+                    className={`group/event relative flex flex-col rounded bg-blue-100 px-1 text-xs text-blue-950 ${start !== end ? (day === start ? "rounded-r-none" : day === end ? "rounded-l-none" : "rounded-none") : ""}`}
                   >
                     {day === start && start !== end && (
                       <span
@@ -288,19 +347,55 @@ export function CalendarView(_props: { maxHeight?: number | undefined }) {
                         className="absolute top-0 left-0 h-full w-1.5 cursor-ew-resize"
                       />
                     )}
-                    {/* A link to the page: a plain click opens it to the side, a modified one as any
+                    <div className="flex min-w-0 items-center">
+                      {/* A link to the page: a plain click opens it to the side, a modified one as any
                         link. */}
-                    <PageLink
-                      path={docPath(row.id)}
-                      title={row.title}
-                      onClick={(event) => event.stopPropagation()}
-                      onOpen={(mode) =>
-                        mode === "replace" ? ctx.peekRow(row.id) : app.openDoc(row.id, { mode })
-                      }
-                      className={`min-w-0 flex-1 truncate rounded text-left ${focusRingInsetClass}`}
-                    >
-                      {day === start || day === days[0] ? row.title || "Untitled" : " "}
-                    </PageLink>
+                      <PageLink
+                        path={docPath(row.id)}
+                        title={row.title}
+                        onClick={(event) => event.stopPropagation()}
+                        onOpen={(mode) =>
+                          mode === "replace" ? ctx.peekRow(row.id) : app.openDoc(row.id, { mode })
+                        }
+                        className={`min-w-0 flex-1 truncate rounded text-left ${focusRingInsetClass}`}
+                      >
+                        {day === start || day === days[0] ? row.title || "Untitled" : " "}
+                      </PageLink>
+                      {/* Shown on hover: the page to the trash (asks first only when it has
+                        content; undo brings it back). */}
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Move to trash"
+                        onPress={() =>
+                          void moveToTrash(app, [{ id: row.id, title: row.title }], {
+                            scope: tab?.id ?? app.historyScope(),
+                          })
+                        }
+                        className="!size-4 shrink-0 text-blue-950/60 opacity-0 group-hover/event:opacity-100 hover:text-red-600 focus-visible:opacity-100"
+                      >
+                        <Delete2Regular aria-hidden className="size-3" />
+                      </Button>
+                    </div>
+                    {(day === start || day === days[0]) &&
+                      shownColumns.map((column) => {
+                        const value = rowValue(column.property, row);
+                        if (isEmptyValue(value) && column.property.type !== "checkbox") return null;
+                        return (
+                          <div
+                            key={column.property.id}
+                            title={column.property.name}
+                            className="line-clamp-2 min-w-0 pb-0.5 text-[11px] leading-snug break-words text-blue-950/70"
+                          >
+                            <PropertyValueView
+                              property={column.property}
+                              value={value}
+                              related={relatedRows(column.property, row)}
+                              wrap
+                            />
+                          </div>
+                        );
+                      })}
                     {day === end && (
                       <span
                         draggable
@@ -317,6 +412,7 @@ export function CalendarView(_props: { maxHeight?: number | undefined }) {
           );
         })}
       </div>
+      {menu.element}
     </div>
   );
 }

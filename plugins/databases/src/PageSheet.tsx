@@ -8,6 +8,7 @@ import {
   ContributionBoundary,
   docPath,
   matchesPath,
+  moveToTrash,
   Portal,
   TabProvider,
   useApp,
@@ -18,20 +19,13 @@ import {
   useTabState,
 } from "@lydie/plugin-api";
 import type { TabInfo } from "@lydie/plugin-api";
-import {
-  Button,
-  CloseRegular,
-  ElasticHandle,
-  FullscreenRegular,
-  LayoutRightRegular,
-  prefersReducedMotion,
-  useElasticPanel,
-} from "@lydie/plugin-api/ui";
+import { ElasticHandle, prefersReducedMotion, useElasticPanel } from "@lydie/plugin-api/ui";
 import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode, RefObject, SyntheticEvent } from "react";
 
 import { PeekContext } from "./peek.ts";
 import type { Peek } from "./peek.ts";
+import { SheetActions } from "./SheetActions.tsx";
 
 const ENTER_MS = 450;
 const EXIT_MS = 200;
@@ -47,8 +41,6 @@ const EXPAND_MS = 300;
 const EXPAND_EASE = "cubic-bezier(0.65,0,0.35,1)";
 const MIN_WIDTH = 360;
 const BESIDE = 240;
-// As the ••• of a page's breadcrumb bar (editor-view's PageMenu).
-const CONTROL = "text-gray-950/45 hover:text-gray-700";
 
 // What a panel covers when it is opened from inside another panel: that panel.
 const ContainerContext = createContext<HTMLElement | null>(null);
@@ -275,6 +267,13 @@ function PageSheet({
     app.openDoc(docId, { mode });
   };
 
+  // The open page to the trash (asks first only when it has content), then the panel closes.
+  const trash = async () => {
+    const [row] = await app.backend.query("doc.get", { id: docId });
+    const title = row?.document.title ?? "";
+    if (await moveToTrash(app, [{ id: docId, title }], { scope: tab.id })) close();
+  };
+
   // The panel grows to fill the tab as the full page lies in it (the card's corners, no edge of
   // its own), so the hand-over does not show. A stacked panel is clipped by the one under it, so
   // it moves at once.
@@ -420,33 +419,13 @@ function PageSheet({
             inert={expanding}
             className="absolute top-1.5 right-2 z-[5] flex items-center gap-0.5"
           >
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className={CONTROL}
-              aria-label="Close page"
-              onPress={close}
-            >
-              <CloseRegular aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className={CONTROL}
-              aria-label="Open as full page"
-              onPress={openFull}
-            >
-              <FullscreenRegular aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className={CONTROL}
-              aria-label="Open to the side"
-              onPress={() => move("split")}
-            >
-              <LayoutRightRegular aria-hidden />
-            </Button>
+            <SheetActions
+              docId={docId}
+              onFullPage={openFull}
+              onSide={() => move("split")}
+              onTrash={() => void trash()}
+              onClose={close}
+            />
           </div>
           <ContainerContext value={panel}>
             {pages.map((id) => (

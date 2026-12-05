@@ -19,6 +19,7 @@ import {
   CheckRegular,
   CloseRegular,
   DateField,
+  Delete2Regular,
   dropdownItemStyles,
   Input,
   LinkButton,
@@ -437,7 +438,7 @@ function OptionsEditor({ property, value, initialText, onChange, onClose }: Prop
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`Colour of ${o.name}`}
+          aria-label={`Options for ${o.name}`}
           preventFocusOnPress
           onPress={() => setRecolouring(recolouring === o.id ? null : o.id)}
           className="text-gray-500"
@@ -510,35 +511,55 @@ function OptionsEditor({ property, value, initialText, onChange, onClose }: Prop
             </div>
           )}
           {recolour && property.databaseId && (
-            <div
-              role="group"
-              aria-label={`Colours for ${recolour.name}`}
-              className="flex flex-wrap gap-1 p-1"
-            >
-              {COLORS.map((color) => (
-                <Button
-                  key={color}
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={color}
-                  aria-pressed={recolour.color === color}
-                  data-current={recolour.color === color || undefined}
-                  preventFocusOnPress
-                  onPress={() => {
-                    void ops.database.updateOption({
-                      propertyId: property.id,
-                      optionId: recolour.id,
-                      color,
-                    });
-                    setRecolouring(null);
-                  }}
-                >
-                  <span
-                    aria-hidden
-                    className={`size-4 rounded border border-gray-950/10 ${OPTION_COLORS[color]}`}
-                  />
-                </Button>
-              ))}
+            <div className="flex flex-col p-1">
+              <div
+                role="group"
+                aria-label={`Colours for ${recolour.name}`}
+                className="flex flex-wrap gap-1"
+              >
+                {COLORS.map((color) => (
+                  <Button
+                    key={color}
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={color}
+                    aria-pressed={recolour.color === color}
+                    data-current={recolour.color === color || undefined}
+                    preventFocusOnPress
+                    onPress={() => {
+                      void ops.database.updateOption({
+                        propertyId: property.id,
+                        optionId: recolour.id,
+                        color,
+                      });
+                      setRecolouring(null);
+                    }}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-4 rounded border border-gray-950/10 ${OPTION_COLORS[color]}`}
+                    />
+                  </Button>
+                ))}
+              </div>
+              {/* Removes the option from the property and from every page that has it (one undo
+                step). */}
+              <Button
+                variant="ghost"
+                size="sm"
+                preventFocusOnPress
+                onPress={() => {
+                  setRecolouring(null);
+                  void ops.database.deleteOption(
+                    { propertyId: property.id, optionId: recolour.id },
+                    { label: "Delete option" },
+                  );
+                }}
+                className="mt-1 justify-start gap-1.5 px-1.5 font-normal text-red-600 hover:bg-red-500/10"
+              >
+                <Delete2Regular aria-hidden data-icon="inline-start" />
+                Delete option
+              </Button>
             </div>
           )}
         </>
