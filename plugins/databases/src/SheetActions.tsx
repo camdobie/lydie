@@ -3,6 +3,7 @@
 // menu, copy its path, move it to the trash), and × to close.
 import {
   documentMenuLabel,
+  DocumentSlots,
   linkStyleOf,
   linkTargetFor,
   markdownHref,
@@ -101,6 +102,9 @@ export function SheetActions({
 
   return (
     <>
+      {/* What plugins put at the right of a page's top bar ("Edited 5 Nov", comments), as on
+          the full page. */}
+      <DocumentSlots slot="actions" docId={docId} />
       <Button
         variant="ghost"
         size="icon-xs"
