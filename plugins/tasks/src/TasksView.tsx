@@ -20,6 +20,13 @@ import type { Task } from "./tasks.ts";
 type PageTasks = { stamp: string; tasks: Task[] };
 type Row = Task & { docId: string; page: string; where: string | null; allTags: string[] };
 
+// The box, outlined so it shows on both themes (the shared one is a faint shadow only), a
+// little larger, and darker under the pointer. Ticked boxes keep their filled look.
+const BOX =
+  "mt-0.5 cursor-pointer [&>div]:size-[18px] [&>div]:ring-[1.5px] [&>div]:ring-gray-950/40 " +
+  "hover:[&>div]:ring-gray-950/70 dark:[&>div]:ring-white/50 dark:hover:[&>div]:ring-white/80 " +
+  "data-[selected]:[&>div]:ring-0";
+
 // Pages read at once while scanning.
 const PARALLEL = 8;
 
@@ -235,6 +242,7 @@ export function TasksView() {
                         aria-label={`${isDone ? "Reopen" : "Complete"} “${r.text || "Untitled task"}”`}
                         isSelected={isDone}
                         onChange={(value) => void tick(r, value)}
+                        className={BOX}
                       />
                     </td>
                     <td
