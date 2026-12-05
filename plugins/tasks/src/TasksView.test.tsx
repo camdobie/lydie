@@ -69,13 +69,29 @@ function show() {
     execute,
     ops: {},
   } as unknown as Backend;
+  // Kept and announced, as the device storage does.
+  const stored = new Map<string, unknown>();
+  const watchers = new Map<string, Set<() => void>>();
+  const storage = {
+    get: (k: string) => stored.get(k) ?? null,
+    set: (k: string, v: unknown) => {
+      stored.set(k, v);
+      for (const w of watchers.get(k) ?? []) w();
+    },
+    subscribe: (k: string, w: () => void) => {
+      const set = watchers.get(k) ?? new Set();
+      set.add(w);
+      watchers.set(k, set);
+      return () => set.delete(w);
+    },
+  };
   const host = {
     app: {
       historyScope: () => "app",
       href: (p: string) => p,
       open: () => {},
       workspace: { workspaceId: "w" },
-      storage: { get: () => null, set: () => {} },
+      storage,
     },
   } as unknown as HostBridge;
   render(
@@ -88,16 +104,27 @@ function show() {
   return { execute, bodies };
 }
 
-test("lists open tasks with their tags and page", async () => {
+test("one card per page, with its tasks, tags and where it is", async () => {
   show();
   await waitFor(() => expect(screen.getAllByTestId("task-row").length).toBe(3));
-  const rows = screen.getAllByTestId("task-row").map((r) => r.textContent);
-  expect(rows[0]).toContain("Send the setlist");
-  expect(rows[0]).toContain("vivid");
-  expect(rows[0]).toContain("gigs");
-  expect(rows[0]).toContain("Collection: VIVID Gigs");
+  const cards = screen.getAllByTestId("task-card");
+  expect(cards.length).toBe(2);
+  const wedding = screen.getByRole("region", { name: "Wedding" }).textContent ?? "";
+  expect(wedding).toContain("Send the setlist");
+  expect(wedding).toContain("vivid");
+  expect(wedding).toContain("gigs");
+  expect(wedding).toContain("Collection: VIVID Gigs");
   expect(screen.queryByText("Book the van")).toBeNull();
   expect(screen.getByText("3 open")).toBeTruthy();
+});
+
+test("the table lists every task on its own row", async () => {
+  show();
+  await waitFor(() => expect(screen.getAllByTestId("task-row").length).toBe(3));
+  fireEvent.click(screen.getByRole("button", { name: "Table" }));
+  expect(screen.getByRole("table", { name: "Tasks" })).toBeTruthy();
+  expect(screen.queryAllByTestId("task-card").length).toBe(0);
+  expect(screen.getAllByTestId("task-row").length).toBe(3);
 });
 
 test("show completed adds the done ones", async () => {
@@ -110,9 +137,10 @@ test("show completed adds the done ones", async () => {
 test("ticking a task edits only its line in the note", async () => {
   const { execute, bodies } = show();
   await waitFor(() => expect(screen.getAllByTestId("task-row").length).toBe(3));
-  const [, second] = screen.getAllByRole("checkbox", { name: "Complete “Muffins”" });
-  if (!second) throw new Error("no second Muffins");
-  fireEvent.click(second);
+  // Newest first in its card: the lower of the two.
+  const [lower] = screen.getAllByRole("checkbox", { name: "Complete “Muffins”" });
+  if (!lower) throw new Error("no Muffins");
+  fireEvent.click(lower);
   await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
   expect(bodies.shop).toBe("# List\n- [ ] Muffins\n- [x] Muffins");
 });

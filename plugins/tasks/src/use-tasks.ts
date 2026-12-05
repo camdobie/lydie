@@ -215,3 +215,13 @@ export function recentOpen(rows: readonly Row[], limit: number): Row[] {
     .toSorted((a, b) => b.seenAt - a.seenAt || b.line - a.line)
     .slice(0, limit);
 }
+
+// Tasks by page, each page's newest first, the page with the newest task first.
+export function byPage(rows: readonly Row[]): { docId: string; tasks: Row[] }[] {
+  const groups = new Map<string, Row[]>();
+  for (const r of rows) groups.set(r.docId, [...(groups.get(r.docId) ?? []), r]);
+  const newest = (a: Row, b: Row) => b.seenAt - a.seenAt || b.line - a.line;
+  return [...groups]
+    .map(([docId, tasks]) => ({ docId, tasks: tasks.toSorted(newest) }))
+    .toSorted((a, b) => (a.tasks[0] && b.tasks[0] ? newest(a.tasks[0], b.tasks[0]) : 0));
+}

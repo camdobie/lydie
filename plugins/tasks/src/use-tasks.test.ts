@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { findTasks } from "./tasks.ts";
-import { recentOpen, recordSeen, seenKey } from "./use-tasks.ts";
+import { byPage, recentOpen, recordSeen, seenKey } from "./use-tasks.ts";
 import type { Row } from "./use-tasks.ts";
 
 const page = (stamp: string, md: string) => ({ stamp, tasks: findTasks(md) });
@@ -48,4 +48,25 @@ test("recent open tasks, newest first", () => {
     }) as Row;
   const rows = [row("a", 1), row("b", 3), row("c", 2, true), row("d", 3, false, 4), row("e", 0)];
   expect(recentOpen(rows, 3).map((r) => r.text)).toEqual(["d", "b", "a"]);
+});
+
+test("by page: each page's newest first, the page with the newest task first", () => {
+  const row = (docId: string, seenAt: number, line = 0) =>
+    ({
+      text: `${docId}${seenAt}`,
+      seenAt,
+      done: false,
+      line,
+      raw: "",
+      tags: [],
+      docId,
+      page: docId,
+      where: null,
+      allTags: [],
+    }) as Row;
+  const groups = byPage([row("a", 1), row("b", 5), row("a", 9), row("b", 2)]);
+  expect(groups.map((g) => [g.docId, g.tasks.map((t) => t.seenAt)])).toEqual([
+    ["a", [9, 1]],
+    ["b", [5, 2]],
+  ]);
 });
