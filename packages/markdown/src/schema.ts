@@ -121,7 +121,11 @@ export const schema = new Schema({
     bold: {},
     italic: {},
     strike: {},
-    highlight: {},
+    // `color` null is `==text==`; a colour is `<mark style="background: #hex;">` (Obsidian keeps
+    // it as inline HTML and shows the colour).
+    highlight: { attrs: { color: { default: null } } },
+    // Text colour, written as `<span style="color: #hex;">`.
+    textColor: { attrs: { color: { default: null } } },
     // Markdown allows code inside links and emphasis, so code does not exclude other marks.
     code: {},
   },

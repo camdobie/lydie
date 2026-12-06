@@ -359,6 +359,21 @@ const DELIM: Record<string, [string, string]> = {
   highlight: ["==", "=="],
 };
 
+const COLOR_VALUE = /^#[0-9A-Fa-f]{3,8}$/;
+
+// The HTML a coloured highlight or text colour is written as (see parse.ts), or null for `==`.
+// A colour that is not a plain hex value is dropped rather than written into the HTML.
+function colorTag(mark: Mark): [string, string] | null {
+  const color = mark.attrs.color as string | null | undefined;
+  const valid = typeof color === "string" && COLOR_VALUE.test(color);
+  if (mark.type === schema.marks.highlight && valid)
+    return [`<mark style="background: ${color};">`, "</mark>"];
+  if (mark.type === schema.marks.textColor) {
+    return valid ? [`<span style="color: ${color};">`, "</span>"] : ["", ""];
+  }
+  return null;
+}
+
 function inlineItems(node: Node): Item[] {
   const items: Item[] = [];
   node.forEach((child) =>
@@ -382,10 +397,14 @@ export function serializeInline(node: Node, ctx: SerializeCtx): string {
   };
   const closeMark = (mark: Mark): string => {
     if (mark.type === schema.marks.link) return linkClose(mark);
+    const tag = colorTag(mark);
+    if (tag) return tag[1];
     const d = delim(mark);
     return d;
   };
   const delim = (mark: Mark): string => {
+    const tag = colorTag(mark);
+    if (tag) return tag[0];
     const name = mark.type.name;
     if (name === "italic") return hints?.em === "_" ? "_" : "*";
     if (name === "bold") return hints?.strong === "__" ? "__" : "**";

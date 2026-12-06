@@ -12,6 +12,8 @@ type Props = {
   blockTypes?: BlockTypeOption[];
   activeBlockType?: string;
   onBlockTypeChange?: (id: string) => void;
+  // Drawn before the buttons, e.g. the colour menu.
+  leading?: ReactNode;
   // Replaces the buttons, e.g. with an inline link field.
   children?: ReactNode;
   className?: string;
@@ -23,6 +25,7 @@ export function EditorBubbleToolbar({
   blockTypes,
   activeBlockType,
   onBlockTypeChange,
+  leading,
   children,
   className,
 }: Props) {
@@ -45,6 +48,7 @@ export function EditorBubbleToolbar({
               <Separator orientation="vertical" className="h-4" />
             </>
           )}
+          {leading}
           {items.map((item, index) =>
             item === "separator" ? (
               <Separator key={`separator-${index}`} orientation="vertical" className="h-4" />

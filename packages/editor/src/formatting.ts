@@ -108,3 +108,47 @@ export function setLinkHref(editor: Editor, href: string) {
   if (href.trim()) chain.setLink({ href: href.trim() }).run();
   else chain.unsetLink().run();
 }
+
+// Text and background colours for the selection toolbar, named as tag colours are. Stored as hex
+// (the Markdown has no names); backgrounds are see-through so they also read on a dark page.
+export type ColorSwatch = { id: string; label: string; text: string; background: string };
+
+export const COLOR_SWATCHES: readonly ColorSwatch[] = [
+  { id: "gray", label: "Gray", text: "#787774", background: "#78777433" },
+  { id: "brown", label: "Brown", text: "#9F6B53", background: "#9F6B5333" },
+  { id: "orange", label: "Orange", text: "#D9730D", background: "#D9730D33" },
+  { id: "yellow", label: "Yellow", text: "#CB912F", background: "#CB912F33" },
+  { id: "green", label: "Green", text: "#448361", background: "#44836133" },
+  { id: "blue", label: "Blue", text: "#337EA9", background: "#337EA933" },
+  { id: "purple", label: "Purple", text: "#9065B0", background: "#9065B033" },
+  { id: "pink", label: "Pink", text: "#C14C8A", background: "#C14C8A33" },
+  { id: "red", label: "Red", text: "#D44C47", background: "#D44C4733" },
+];
+
+const same = (a: unknown, b: string) =>
+  typeof a === "string" && a.toLowerCase() === b.toLowerCase();
+
+// The swatch id of the selection's text colour, or null for the default.
+export function activeTextColor(editor: Editor): string | null {
+  const color = editor.getAttributes("textColor").color as unknown;
+  return COLOR_SWATCHES.find((s) => same(color, s.text))?.id ?? null;
+}
+
+// The swatch id of the selection's highlight, "default" for a plain ==highlight==, or null.
+export function activeBackgroundColor(editor: Editor): string | null {
+  if (!editor.isActive("highlight")) return null;
+  const color = editor.getAttributes("highlight").color as unknown;
+  return COLOR_SWATCHES.find((s) => same(color, s.background))?.id ?? "default";
+}
+
+export function setTextColor(editor: Editor, id: string | null) {
+  const swatch = COLOR_SWATCHES.find((s) => s.id === id);
+  const chain = editor.chain().focus();
+  (swatch ? chain.setTextColor(swatch.text) : chain.unsetTextColor()).run();
+}
+
+export function setBackgroundColor(editor: Editor, id: string | null) {
+  const swatch = COLOR_SWATCHES.find((s) => s.id === id);
+  const chain = editor.chain().focus();
+  (swatch ? chain.setHighlight({ color: swatch.background }) : chain.unsetHighlight()).run();
+}

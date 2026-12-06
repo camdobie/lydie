@@ -618,8 +618,56 @@ function table(ctx: Ctx, node: M.Table): Out {
 
 function inlines(ctx: Ctx, nodes: M.PhrasingContent[]): Node[] {
   const out: Node[] = [];
-  for (const n of nodes) inline(ctx, n, [], out);
+  inlineList(ctx, nodes, [], out);
   return out;
+}
+
+// Coloured text and highlights are inline HTML in exactly the form the serialiser writes; any
+// other HTML stays raw.
+const COLOR_OPEN: [RegExp, "highlight" | "textColor", string][] = [
+  [/^<mark style="background: (#[0-9A-Fa-f]{3,8});">$/, "highlight", "</mark>"],
+  [/^<span style="color: (#[0-9A-Fa-f]{3,8});">$/, "textColor", "</span>"],
+];
+
+function colorOpen(node: M.PhrasingContent) {
+  if (node.type !== "html") return null;
+  for (const [re, mark, close] of COLOR_OPEN) {
+    const m = re.exec(node.value);
+    if (m) return { mark, color: m[1]!, close, tag: close.slice(2, -1) };
+  }
+  return null;
+}
+
+// The sibling that closes the tag opened at `from`, counting nested tags of the same name.
+function colorClose(nodes: M.PhrasingContent[], from: number, tag: string, close: string): number {
+  let depth = 0;
+  for (let i = from + 1; i < nodes.length; i++) {
+    const n = nodes[i]!;
+    if (n.type !== "html") continue;
+    if (n.value.startsWith(`<${tag}`)) depth++;
+    else if (n.value === close) {
+      if (depth === 0) return i;
+      depth--;
+    }
+  }
+  return -1;
+}
+
+function inlineList(
+  ctx: Ctx,
+  nodes: M.PhrasingContent[],
+  marks: readonly Mark[],
+  out: Node[],
+): void {
+  for (let i = 0; i < nodes.length; i++) {
+    const open = colorOpen(nodes[i]!);
+    const end = open ? colorClose(nodes, i, open.tag, open.close) : -1;
+    if (open && end > i + 1) {
+      const mark = schema.marks[open.mark].create({ color: open.color });
+      inlineList(ctx, nodes.slice(i + 1, end), mark.addToSet(marks), out);
+      i = end;
+    } else inline(ctx, nodes[i]!, marks, out);
+  }
 }
 
 function rawInline(
@@ -644,8 +692,7 @@ function rawInline(
 function inline(ctx: Ctx, node: M.PhrasingContent, marks: readonly Mark[], out: Node[]): void {
   const m = schema.marks;
   const withMark = (mark: Mark, children: M.PhrasingContent[]) => {
-    const next = mark.addToSet(marks);
-    for (const c of children) inline(ctx, c, next, out);
+    inlineList(ctx, children, mark.addToSet(marks), out);
   };
   switch (node.type) {
     case "text": {

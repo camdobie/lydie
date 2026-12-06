@@ -1,14 +1,20 @@
 import { useContributions } from "@lydie/plugin-api";
 import {
+  activeBackgroundColor,
+  activeTextColor,
   blockTypeActions,
+  COLOR_SWATCHES,
   getActiveBlockType,
   markActions,
+  setBackgroundColor,
+  setTextColor,
   useEditorState,
 } from "@lydie/plugin-api/editor";
 import type { Editor } from "@lydie/plugin-api/editor";
 import {
   BoldRegular,
   CodeRegular,
+  ColorMenu,
   EditorBubbleToolbar,
   ItalicRegular,
   StrikethroughRegular,
@@ -35,6 +41,8 @@ export function BubbleMenu({ editor, docId, tabId }: Props) {
         ? {
             marks: Object.fromEntries(markActions.map((a) => [a.id, a.isActive(current)])),
             blockType: getActiveBlockType(current).id,
+            textColor: activeTextColor(current),
+            backgroundColor: activeBackgroundColor(current),
             // Read here, so the menu follows a change of access.
             editable: current.isEditable,
           }
@@ -71,6 +79,16 @@ export function BubbleMenu({ editor, docId, tabId }: Props) {
       blockTypes={blockTypeActions.map(({ id, label }) => ({ id, label }))}
       activeBlockType={state.blockType}
       onBlockTypeChange={(id) => blockTypeActions.find((a) => a.id === id)?.run(editor)}
+      leading={
+        <ColorMenu
+          colors={COLOR_SWATCHES}
+          textColor={state.textColor}
+          // A plain ==highlight== has no swatch of its own; it shows as yellow.
+          backgroundColor={state.backgroundColor === "default" ? "yellow" : state.backgroundColor}
+          onTextColor={(id) => setTextColor(editor, id)}
+          onBackgroundColor={(id) => setBackgroundColor(editor, id)}
+        />
+      }
     />
   );
 }

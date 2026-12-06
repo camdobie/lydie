@@ -92,8 +92,18 @@ export {
   tableSize,
 } from "./extensions/table-tools";
 export type { TableAlign, TableAxis, TableEdit, TableTarget } from "./extensions/table-tools";
-export { blockTypeActions, getActiveBlockType, markActions, setLinkHref } from "./formatting";
-export type { FormattingAction } from "./formatting";
+export {
+  activeBackgroundColor,
+  activeTextColor,
+  blockTypeActions,
+  COLOR_SWATCHES,
+  getActiveBlockType,
+  markActions,
+  setBackgroundColor,
+  setLinkHref,
+  setTextColor,
+} from "./formatting";
+export type { ColorSwatch, FormattingAction } from "./formatting";
 export { defaultSlashItems } from "./slash-items";
 
 // React

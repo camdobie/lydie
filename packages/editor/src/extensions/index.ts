@@ -21,6 +21,7 @@ import { RawBlock, RawInline } from "./raw";
 import { SlashCommands } from "./slash-commands";
 import type { SlashCommandItem, SuggestionRender } from "./slash-commands";
 import { TaskItem } from "./task-item";
+import { TextColor } from "./text-color";
 import { Toggle } from "./toggle";
 import { isToggle } from "./turn-into";
 import { WikiLink } from "./wiki-link";
@@ -63,7 +64,15 @@ export const LYDIE_NODE_NAMES = [
   "rawInline",
 ] as const;
 
-export const LYDIE_MARK_NAMES = ["bold", "italic", "strike", "code", "link", "highlight"] as const;
+export const LYDIE_MARK_NAMES = [
+  "bold",
+  "italic",
+  "strike",
+  "code",
+  "link",
+  "highlight",
+  "textColor",
+] as const;
 
 export type LydieNodeName = (typeof LYDIE_NODE_NAMES)[number];
 export type LydieMarkName = (typeof LYDIE_MARK_NAMES)[number];
@@ -138,7 +147,8 @@ export function createLydieExtensions(options: LydieExtensionsOptions = {}): Any
     TableKit.configure({ table: { resizable: false } }),
     Image,
     Link.configure({ openOnClick: false, autolink: true, defaultProtocol: "https" }),
-    Highlight,
+    Highlight.configure({ multicolor: true }),
+    TextColor,
     CodeBlock,
     Callout,
     WikiLink.configure({ onOpen: options.onOpenWikiLink ?? null }),
