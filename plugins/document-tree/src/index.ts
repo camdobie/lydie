@@ -2,10 +2,29 @@ import { definePlugin, docIdOf } from "@lydie/plugin-api";
 import { AddRegular, Delete2Regular, ListCollapseRegular, StarRegular } from "@lydie/plugin-api/ui";
 import { createElement } from "react";
 
+// Two chevrons: pointing in (collapse) or out (expand), as in the sidebar's header.
+const chevrons = (paths: [string, string]) =>
+  createElement(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": true,
+    },
+    createElement("path", { d: paths[0] }),
+    createElement("path", { d: paths[1] }),
+  );
+const CollapseIcon = () => chevrons(["M7 4l5 5 5-5", "M7 20l5-5 5 5"]);
+const ExpandIcon = () => chevrons(["M7 9l5-5 5 5", "M7 15l5 5 5-5"]);
+
 import { DocumentTree, SidebarDocumentTree } from "./DocumentTree.tsx";
 import { favoritesOf } from "./favorites.ts";
 import { FavoritesSection } from "./Favorites.tsx";
-import { collapseAllTrees } from "./tree-model.ts";
+import { collapseAllTrees, expandAllTrees } from "./tree-model.ts";
 import { currentSelection } from "./tree-selection.ts";
 
 export const documentTreePlugin = definePlugin({
@@ -22,6 +41,16 @@ export const documentTreePlugin = definePlugin({
       order: 10,
       fill: true,
       actions: [
+        {
+          label: "Collapse all folders",
+          icon: createElement(CollapseIcon),
+          run: () => collapseAllTrees(),
+        },
+        {
+          label: "Expand all folders",
+          icon: createElement(ExpandIcon),
+          run: () => void expandAllTrees(),
+        },
         // The sidebar's own command, so the "New documents" setting decides where it goes.
         {
           label: "New document",
@@ -84,6 +113,13 @@ export const documentTreePlugin = definePlugin({
       group: "View",
       icon: createElement(ListCollapseRegular),
       run: () => collapseAllTrees(),
+    });
+    ctx.commands.register({
+      id: "document-tree.expandAll",
+      title: "Expand all folders",
+      group: "View",
+      icon: createElement(ExpandIcon),
+      run: () => expandAllTrees(),
     });
     // The same tree for other plugins (`<DocumentTreeView>`), e.g. the hosted spaces sidebar.
     ctx.documentTree.register({ id: "document-tree", component: DocumentTree });

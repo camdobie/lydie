@@ -35,6 +35,8 @@ export type TreeModel = {
   isExpanded: (id: string) => boolean;
   setExpanded: (id: string, expanded: boolean) => void;
   collapseAll: () => void;
+  // Opens every folder and page with subpages (not collections, whose pages are many).
+  expandAll: () => Promise<void>;
   // Expands the folders above a document when it lives in this tree, and returns the id of the
   // row that stands for it: its own, or the outermost collection it is in. Null when it is not
   // in this tree.
@@ -56,6 +58,25 @@ const mounted = new Set<TreeModel>();
 
 export function collapseAllTrees() {
   for (const model of mounted) model.collapseAll();
+}
+
+export async function expandAllTrees() {
+  await Promise.all([...mounted].map((model) => model.expandAll()));
+}
+
+// The documents to open for "Expand all": every parent, except collections and what is inside them.
+export function parentsToExpand(
+  entries: readonly { id: string; parentId: string | null }[],
+  collectionIds: ReadonlySet<string>,
+): string[] {
+  const parentOf = new Map(entries.map((e) => [e.id, e.parentId]));
+  const insideCollection = (id: string | null): boolean => {
+    for (let at = id; at; at = parentOf.get(at) ?? null) if (collectionIds.has(at)) return true;
+    return false;
+  };
+  const parents = new Set<string>();
+  for (const e of entries) if (e.parentId && !insideCollection(e.parentId)) parents.add(e.parentId);
+  return [...parents];
 }
 
 type Level =
@@ -246,6 +267,24 @@ export function createTreeModel(
     schedule();
   };
 
+  const expandAll = async () => {
+    const [entries, list] = await Promise.all([
+      backend.query("doc.tree", { workspaceId }),
+      backend.query("database.list", { workspaceId }),
+    ]);
+    const ids = parentsToExpand(entries, new Set(list.map((d) => d.id)));
+    let changed = false;
+    for (const id of ids) {
+      if (expanded.has(id)) continue;
+      expanded.add(id);
+      watch(id);
+      changed = true;
+    }
+    if (!changed) return;
+    onExpandedChange([...expanded]);
+    schedule();
+  };
+
   const inTopLevel = (id: string) => {
     const level = levels.get(null);
     if (level?.kind !== "children") return false;
@@ -303,6 +342,7 @@ export function createTreeModel(
     isExpanded: (id) => expanded.has(id),
     setExpanded,
     collapseAll,
+    expandAll,
     reveal,
     expandedIds: () => [...expanded],
     setRootFilter(filter) {
