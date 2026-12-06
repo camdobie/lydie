@@ -35,3 +35,5 @@ rm -rf /Applications/Lydie.app
 cp -R "$APP" /Applications/
 open /Applications/Lydie.app
 echo "Installed /Applications/Lydie.app"
+echo "Heads-up: macOS will ask once for your keychain password for \"Lydie Safe Storage\"."
+echo "Enter your Mac password and choose Always Allow. It will not ask again until the next rebuild."
