@@ -7,7 +7,9 @@ import type {
   FileEntry,
   FileStat,
   FolderRef,
+  GeoPoint,
   KeepRunningState,
+  MapSnapshot,
   MenuItem,
   NetResponse,
   PickedFile,
@@ -31,6 +33,9 @@ function channel<O = void>() {
 
 const path = z.string().max(4096);
 const none = z.object({}).strict();
+const geoPoint = z
+  .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-360).max(360) })
+  .strict();
 // Typed arrays survive structured clone as Uint8Array.
 const bytes = z.custom<Uint8Array>((value) => value instanceof Uint8Array, "Expected bytes");
 const MAX_TEXT = 256 * 1024 * 1024;
@@ -250,6 +255,20 @@ export const invokeContract = {
   "net:get-text": channel<NetResponse>()(z.object({ url: z.string().max(8192) }).strict()),
   // platform.places (main/places.ts): Apple's place suggestions for the Location property.
   "places:search": channel<PlaceSuggestion[]>()(z.object({ query: z.string().max(200) }).strict()),
+  "places:geocode": channel<GeoPoint | null>()(z.object({ address: z.string().max(500) }).strict()),
+  "places:snapshot": channel<MapSnapshot | null>()(
+    z
+      .object({
+        width: z.number().min(50).max(4000),
+        height: z.number().min(50).max(4000),
+        scale: z.number().min(1).max(3).optional(),
+        dark: z.boolean().optional(),
+        pins: z.array(geoPoint).max(2000),
+        center: geoPoint.optional(),
+        span: geoPoint.optional(),
+      })
+      .strict(),
+  ),
   "app:set-color-scheme": channel()(
     z.object({ scheme: z.enum(["light", "dark", "system"]) }).strict(),
   ),

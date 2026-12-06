@@ -1121,6 +1121,7 @@ export type ViewLayout = {
   calendarPropertyId?: PropertyRef;
   calendarMode?: "month" | "week";
   showWeekends?: boolean;
+  mapPropertyId?: PropertyRef;
   colorColumns?: boolean;
   chart?: ChartSettings;
 };
@@ -1137,6 +1138,7 @@ export type ViewLayoutInput = {
   calendarPropertyId?: PropertyRef;
   calendarMode?: "month" | "week";
   showWeekends?: boolean;
+  mapPropertyId?: PropertyRef;
   colorColumns?: boolean;
   chart?: ChartSettingsInput;
 };
@@ -1166,7 +1168,7 @@ export type ViewRow = {
   computed: Record<string, unknown>;
 };
 
-export type ViewType = "table" | "board" | "list" | "calendar" | "chart";
+export type ViewType = "table" | "board" | "list" | "calendar" | "chart" | "map";
 
 export type Warning = { code: "no_match" | "ambiguous_match"; message: string; editIndex?: number };
 

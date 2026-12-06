@@ -3,6 +3,7 @@ import {
   CalendarRegular,
   ChartBarRegular,
   Columns2Regular,
+  MapPinRegular,
   Rows3Regular,
   TableRegular,
 } from "@lydie/ui";
@@ -15,6 +16,7 @@ export const VIEW_LABELS: Record<ViewType, string> = {
   list: "List",
   calendar: "Calendar",
   chart: "Chart",
+  map: "Map",
 };
 
 export const VIEW_ICONS: Record<ViewType, Icon> = {
@@ -23,4 +25,5 @@ export const VIEW_ICONS: Record<ViewType, Icon> = {
   list: Rows3Regular,
   calendar: CalendarRegular,
   chart: ChartBarRegular,
+  map: MapPinRegular,
 };

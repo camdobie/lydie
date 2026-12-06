@@ -2,7 +2,7 @@
 // "New view" menu. Each is one or two plain objects in the shape of its view, with only the lines
 // that tell it apart: no text, few parts.
 import { Drawing, Enter, ink, reach, rect, Solid, tone, useLine } from "./kit";
-import type { IllustrationProps, P3 } from "./kit";
+import type { IllustrationProps, P3, Shape } from "./kit";
 
 // A band across the top of a w-wide face, rounded with it: a table's header, a calendar's month.
 const topBand = (w: number, h: number, r: number) =>
@@ -138,6 +138,38 @@ export function ChartViewIllustration(props: IllustrationProps) {
           </Solid>
         </Enter>
       ))}
+    </Drawing>
+  );
+}
+
+// A map pin 10 wide and 15 tall, its point at the bottom.
+const pin: Shape = (props) => (
+  <path d="M5 15 C5 15 0 8.5 0 5 A5 5 0 0 1 10 5 C10 8.5 5 15 5 15 Z" {...props} />
+);
+
+/** Map: a map lying flat, a road and a river across it, and a pin standing on one place. */
+export function MapViewIllustration(props: IllustrationProps) {
+  const line = useLine();
+  const at: P3 = [0, 0, 2];
+  const pinAt: P3 = [19, 16, 17];
+  return (
+    <Drawing {...props} top={[...reach("floor", at, 46, 34, 2), ...reach("y", pinAt, 10, 15, 0)]}>
+      <Enter delay={0}>
+        <Solid plane="floor" at={at} depth={2} shape={rect(46, 34, 4)}>
+          <path
+            d="M0 24 Q14 18 24 22 T46 12"
+            fill="none"
+            stroke={tone(3)}
+            strokeWidth={line(2.4)}
+          />
+          <path d="M12 0 L18 34 M0 9 H46" fill="none" strokeWidth={line(1)} {...ink} />
+        </Solid>
+      </Enter>
+      <Enter delay={0.12} drop={12}>
+        <Solid plane="y" at={pinAt} depth={1} shape={pin} face={tone(3)}>
+          <circle cx={5} cy={5} r={2} fill={tone(0)} strokeWidth={line(1)} {...ink} />
+        </Solid>
+      </Enter>
     </Drawing>
   );
 }

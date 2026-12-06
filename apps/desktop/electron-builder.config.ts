@@ -106,6 +106,8 @@ const config: Configuration = {
     "native/build/trackpad.node",
     // Place suggestions for Location properties (native/places.mm; macOS).
     "native/build/places.node",
+    // Map pictures for Map views (native/map-snapshot.m; macOS). A program, run from unpacked.
+    "native/build/map-snapshot",
     "!**/*.map",
     // Build inputs of better-sqlite3 (it ships prebuilds): sources and node-addon-api.
     "!node_modules/better-sqlite3/{deps,src,docs,node_modules}/**",
@@ -144,6 +146,7 @@ const config: Configuration = {
     "node_modules/better-sqlite3/**",
     "node_modules/@parcel/watcher*/**",
     "**/*.node",
+    "native/build/map-snapshot",
   ],
   // @parcel/watcher ships N-API prebuilds that work in Electron without a rebuild.
   npmRebuild: false,

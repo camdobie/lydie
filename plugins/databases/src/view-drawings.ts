@@ -5,6 +5,7 @@ import {
   CalendarViewIllustration,
   ChartViewIllustration,
   ListViewIllustration,
+  MapViewIllustration,
   TableViewIllustration,
 } from "@lydie/plugin-api/ui";
 import type { IllustrationProps } from "@lydie/plugin-api/ui";
@@ -16,4 +17,5 @@ export const VIEW_DRAWINGS: Record<ViewType, (props: IllustrationProps) => React
   list: ListViewIllustration,
   calendar: CalendarViewIllustration,
   chart: ChartViewIllustration,
+  map: MapViewIllustration,
 };

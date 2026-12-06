@@ -1,6 +1,6 @@
 import { docIdOf, docPath, HOME_PATH, isLydieError, operations } from "@lydie/contract";
 import type { AnyOperation, Layout, OperationId, TabPath, TabState } from "@lydie/contract";
-import type { Platform } from "@lydie/platform";
+import type { MapSnapshotOptions, Platform } from "@lydie/platform";
 import {
   confirmMoveToTrash,
   firesInText,
@@ -652,7 +652,13 @@ export function createHost(options: HostOptions): Host {
     href: (path, title = null) => (links ? links.href(path, title) : path),
     ...(platform.net ? { net: { getText: (url: string) => platform.net!.getText(url) } } : {}),
     ...(platform.places
-      ? { places: { search: (query: string) => platform.places!.search(query) } }
+      ? {
+          places: {
+            search: (query: string) => platform.places!.search(query),
+            geocode: (address: string) => platform.places!.geocode(address),
+            snapshot: (options: MapSnapshotOptions) => platform.places!.snapshot(options),
+          },
+        }
       : {}),
     activeTab: activeTabStable,
     subscribeActiveTab,

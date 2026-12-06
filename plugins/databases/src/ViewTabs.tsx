@@ -20,6 +20,7 @@ const VIEW_HINTS: Record<ViewType, string> = {
   list: "One page per line",
   calendar: "Pages on their dates",
   chart: "Bars, lines, a heatmap or one number",
+  map: "Pages as pins on an Apple map",
 };
 
 const VIEW_MIME = "application/x-lydie-db-view";

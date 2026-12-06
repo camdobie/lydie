@@ -11249,6 +11249,10 @@
           "showWeekends": {
             "type": "boolean"
           },
+          "mapPropertyId": {
+            "description": "map: the location property placing rows",
+            "$ref": "#/components/schemas/PropertyRef"
+          },
           "colorColumns": {
             "description": "board",
             "type": "boolean"
@@ -11366,6 +11370,10 @@
           },
           "showWeekends": {
             "type": "boolean"
+          },
+          "mapPropertyId": {
+            "description": "map: the location property placing rows",
+            "$ref": "#/components/schemas/PropertyRef"
           },
           "colorColumns": {
             "description": "board",
@@ -11508,7 +11516,8 @@
           "board",
           "list",
           "calendar",
-          "chart"
+          "chart",
+          "map"
         ]
       },
       "Warning": {

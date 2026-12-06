@@ -90,9 +90,11 @@ const NATIVE_TYPE: Record<ViewType, string> = {
   table: "table",
   board: "kanban",
   list: "list",
-  // Bases has no calendar or chart: written as a table, so Obsidian still shows the rows.
+  // Bases has no calendar or chart (and its map, a community plugin's, wants coordinates): written
+  // as a table, so Obsidian still shows the rows.
   calendar: "table",
   chart: "table",
+  map: "table",
 };
 const FROM_NATIVE: Record<string, ViewType> = {
   table: "table",
@@ -230,7 +232,7 @@ function viewToBase(
   const c = v.config;
   const out: Obj = { type: NATIVE_TYPE[v.type], name: v.name };
   const lydie: Obj = { id: v.id };
-  if (v.type === "calendar" || v.type === "chart") lydie.type = v.type;
+  if (v.type === "calendar" || v.type === "chart" || v.type === "map") lydie.type = v.type;
   if (c.filter) {
     const filters = toBaseFilterRoot(c.filter, mapping);
     if (filters) out.filters = filters;
@@ -510,7 +512,7 @@ export function fromBaseObject(base: Obj, options: FromBaseOptions): FromBaseRes
     if (
       type === "table" &&
       nativeType === "table" &&
-      (vl.type === "calendar" || vl.type === "chart")
+      (vl.type === "calendar" || vl.type === "chart" || vl.type === "map")
     )
       type = vl.type;
     return {

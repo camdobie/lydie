@@ -41,6 +41,18 @@ export const MapPinRegular = createIcon("MapPinRegular", [
     { fill: "none", stroke: "currentColor", strokeWidth: "2", cx: "12", cy: "10", r: "2.5" },
   ],
 ]);
+export const SubtractRegular = createIcon("SubtractRegular", [
+  [
+    "path",
+    {
+      fill: "none",
+      stroke: "currentColor",
+      strokeLinecap: "round",
+      strokeWidth: "2",
+      d: "M5 12h14",
+    },
+  ],
+]);
 export const AddRegular = createIcon("AddRegular", [
   [
     "path",

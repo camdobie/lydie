@@ -71,6 +71,7 @@ export function resolveViewConfig<T extends ViewConfigPatch | undefined>(
   if (config.layout) {
     const layout = { ...config.layout };
     if (layout.calendarPropertyId) layout.calendarPropertyId = id(layout.calendarPropertyId);
+    if (layout.mapPropertyId) layout.mapPropertyId = id(layout.mapPropertyId);
     if (layout.cover?.type === "property") {
       layout.cover = { ...layout.cover, propertyId: id(layout.cover.propertyId) };
     }

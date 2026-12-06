@@ -591,6 +591,7 @@ const VIEW_NAMES: Record<ViewType, string> = {
   list: "List",
   calendar: "Calendar",
   chart: "Chart",
+  map: "Map",
 };
 
 // A board groups by the first status (else select) property, a calendar places rows by the first
@@ -622,6 +623,10 @@ function completeView(
   if (type === "calendar" && !out.layout.calendarPropertyId) {
     const p = properties.find((x) => x.type === "date");
     if (p) out.layout.calendarPropertyId = p.id;
+  }
+  if (type === "map" && !out.layout.mapPropertyId) {
+    const p = properties.find((x) => x.type === "location");
+    if (p) out.layout.mapPropertyId = p.id;
   }
   return out;
 }

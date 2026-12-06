@@ -334,6 +334,12 @@ function definition(): BaseDefinition {
       type: "list",
       config: ViewConfig.parse({ layout: { markers: "number" } }),
     },
+    {
+      id: id(35),
+      name: "Map",
+      type: "map",
+      config: ViewConfig.parse({ layout: { mapPropertyId: P.owner.id } }),
+    },
   ];
   return {
     id: id(99),
@@ -368,7 +374,7 @@ describe(".base files", () => {
     expect((base.properties as Record<string, unknown>)["file.ext"]).toEqual({
       displayName: "Extension",
     });
-    const [table, board, calendar, first, list] = base.views as Record<string, unknown>[];
+    const [table, board, calendar, first, list, map] = base.views as Record<string, unknown>[];
     expect(table).toMatchObject({
       type: "table",
       name: "All tasks",
@@ -403,6 +409,10 @@ describe(".base files", () => {
     expect(calendar).toMatchObject({ type: "table", lydie: { type: "calendar" } });
     expect(first).toMatchObject({ type: "table", limit: 50 });
     expect(list).toMatchObject({ type: "list", markers: "number" });
+    expect(map).toMatchObject({
+      type: "table",
+      lydie: { type: "map", layout: { mapPropertyId: P.owner.id } },
+    });
     expect(base.summaries).toEqual({ customAverage: "values.mean().round(3)" });
   });
 

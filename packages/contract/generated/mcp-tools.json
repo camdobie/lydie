@@ -1428,7 +1428,8 @@
               "board",
               "list",
               "calendar",
-              "chart"
+              "chart",
+              "map"
             ],
             "default": "table"
           },
@@ -1632,7 +1633,8 @@
               "board",
               "list",
               "calendar",
-              "chart"
+              "chart",
+              "map"
             ]
           },
           "ViewConfigPatchInput": {
@@ -2031,6 +2033,10 @@
               },
               "showWeekends": {
                 "type": "boolean"
+              },
+              "mapPropertyId": {
+                "description": "map: the location property placing rows",
+                "$ref": "#/$defs/PropertyRef"
               },
               "colorColumns": {
                 "description": "board",
@@ -3141,7 +3147,8 @@
               "board",
               "list",
               "calendar",
-              "chart"
+              "chart",
+              "map"
             ]
           },
           "ViewConfigPatchInput": {
@@ -3545,6 +3552,10 @@
               },
               "showWeekends": {
                 "type": "boolean"
+              },
+              "mapPropertyId": {
+                "description": "map: the location property placing rows",
+                "$ref": "#/$defs/PropertyRef"
               },
               "colorColumns": {
                 "description": "board",

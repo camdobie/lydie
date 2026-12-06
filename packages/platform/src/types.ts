@@ -378,9 +378,38 @@ export type NetResponse = {
 // A place Apple's search suggests: its name and address (the subtitle may be empty).
 export type PlaceSuggestion = { title: string; subtitle: string };
 
+// A point on the earth, in degrees.
+export type GeoPoint = { lat: number; lng: number };
+
+// A map picture to draw: the area `center`/`span` (degrees), or else one fitting `pins`.
+export type MapSnapshotOptions = {
+  width: number;
+  height: number;
+  scale?: number;
+  dark?: boolean;
+  pins: GeoPoint[];
+  center?: GeoPoint;
+  span?: GeoPoint;
+};
+
+// A drawn map: a JPEG (base64), the pins' places in it (from its top left, in points, in the
+// order given) and the area it shows.
+export type MapSnapshot = {
+  image: string;
+  width: number;
+  height: number;
+  points: { x: number; y: number }[];
+  center: GeoPoint;
+  span: GeoPoint;
+};
+
 export type Places = {
   // Suggestions for what has been typed so far; a newer call answers older ones with [].
   search(query: string): Promise<PlaceSuggestion[]>;
+  // Where an address is (Apple's search), or null.
+  geocode(address: string): Promise<GeoPoint | null>;
+  // An Apple map picture, or null when it could not be drawn.
+  snapshot(options: MapSnapshotOptions): Promise<MapSnapshot | null>;
 };
 
 export type Net = {

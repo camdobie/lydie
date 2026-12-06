@@ -1,4 +1,5 @@
-// Builds native/*.mm (trackpad, places) into native/build/*.node: universal (arm64 + x64) Node-API
+// Builds native/*.mm (trackpad, places) into native/build/*.node (and native/map-snapshot.m into
+// native/build/map-snapshot): universal (arm64 + x64) Node-API
 // addons, compiled with Xcode's clang (no node-gyp). macOS only; elsewhere it does nothing.
 // `--optional` (development) warns instead of failing, so the app starts without swipe gestures.
 import { spawnSync } from "node:child_process";
@@ -25,8 +26,8 @@ const ADDONS = [
   },
   {
     name: "places",
-    frameworks: ["Foundation", "MapKit"],
-    without: "starting without place suggestions for Location properties",
+    frameworks: ["Foundation", "MapKit", "CoreLocation"],
+    without: "starting without place suggestions and maps for Location properties",
   },
 ];
 
@@ -65,5 +66,33 @@ for (const addon of ADDONS) {
       failed = true;
     } else console.warn(`${message}; ${addon.without}`);
   }
+}
+// The Map view's picture maker (native/map-snapshot.m): a program, not an addon, because MapKit's
+// snapshot renderer crashes inside Electron's main process.
+const helper = spawnSync(
+  "xcrun",
+  [
+    "clang",
+    "-fobjc-arc",
+    "-O2",
+    "-arch",
+    "arm64",
+    "-arch",
+    "x86_64",
+    "-mmacosx-version-min=12.0",
+    ...["AppKit", "MapKit", "CoreLocation"].flatMap((f) => ["-framework", f]),
+    join(desktopDir, "native", "map-snapshot.m"),
+    "-o",
+    join(outDir, "map-snapshot"),
+  ],
+  { stdio: "inherit" },
+);
+if (helper.status !== 0) {
+  const message =
+    "[desktop] could not build native/map-snapshot.m (needs Xcode command line tools)";
+  if (!optional) {
+    console.error(message);
+    failed = true;
+  } else console.warn(`${message}; starting without map pictures in Map views`);
 }
 if (failed) process.exit(1);

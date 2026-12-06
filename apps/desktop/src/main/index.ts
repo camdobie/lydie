@@ -30,7 +30,7 @@ import {
   hideMenuBar,
   setDockMenu,
 } from "./menus.ts";
-import { loadPlaces } from "./places.ts";
+import { findMapSnapshot, loadPlaces } from "./places.ts";
 import { handleAppScheme, registerAppScheme } from "./protocol.ts";
 import { SecretStore, secureStorageExpected } from "./secrets.ts";
 import { hardenSessions } from "./security.ts";
@@ -500,6 +500,7 @@ async function start() {
     keepRunning,
     defaultMenu: fallbackMenu,
     places,
+    mapSnapshot: findMapSnapshot(mainDir),
     apiUrl,
     downloads,
     appLock,

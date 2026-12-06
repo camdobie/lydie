@@ -15,7 +15,7 @@ import type { OriginPolicy, ParsedInput } from "./ipc-validation.ts";
 import type { KeepRunning } from "./keep-running.ts";
 import { applyMenu, popupMenu } from "./menus.ts";
 import { netGetText } from "./net-get.ts";
-import { searchPlaces } from "./places.ts";
+import { geocodePlace, searchPlaces, snapshotMap } from "./places.ts";
 import type { PlacesAddon } from "./places.ts";
 import type { SecretStore } from "./secrets.ts";
 import type { ServiceRegistry } from "./services.ts";
@@ -44,6 +44,8 @@ export type HandlerDeps = {
   downloads: DownloadTracker;
   appLock: AppLock;
   places: PlacesAddon | null;
+  // The Map view's picture maker (main/places.ts `findMapSnapshot`).
+  mapSnapshot: string | null;
 };
 
 const MAX_PICKED_BYTES = 200 * 1024 * 1024;
@@ -214,6 +216,8 @@ export function registerHandlers(deps: HandlerDeps) {
   handle("shell:open-external", ({ url }) => shell.openExternal(checkExternalUrl(url).toString()));
   handle("net:get-text", ({ url }) => netGetText(url));
   handle("places:search", ({ query }) => searchPlaces(deps.places, query));
+  handle("places:geocode", ({ address }) => geocodePlace(deps.places, address));
+  handle("places:snapshot", (options) => snapshotMap(deps.mapSnapshot, options));
   // App-wide: native menus and dialogs, and new windows' background, follow the app's theme.
   handle("app:set-color-scheme", ({ scheme }) => {
     nativeTheme.themeSource = scheme;

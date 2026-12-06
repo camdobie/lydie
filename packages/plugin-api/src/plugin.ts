@@ -520,8 +520,27 @@ export type AppApi = {
   // CORS headers. Public https addresses only, text up to 5 MB, no cookies (@lydie/platform `Net`).
   // Place suggestions as an address is typed (desktop on macOS: Apple's, as in Maps; absent
   // elsewhere). What is typed goes to Apple. A newer search answers older ones with [].
+  // `geocode`: where an address is. `snapshot`: an Apple map picture (JPEG, base64) of `center`/
+  // `span` or fitting `pins`, with the pins' places in it (points from its top left), or null.
   places?: {
     search(query: string): Promise<{ title: string; subtitle: string }[]>;
+    geocode(address: string): Promise<{ lat: number; lng: number } | null>;
+    snapshot(options: {
+      width: number;
+      height: number;
+      scale?: number;
+      dark?: boolean;
+      pins: { lat: number; lng: number }[];
+      center?: { lat: number; lng: number };
+      span?: { lat: number; lng: number };
+    }): Promise<{
+      image: string;
+      width: number;
+      height: number;
+      points: { x: number; y: number }[];
+      center: { lat: number; lng: number };
+      span: { lat: number; lng: number };
+    } | null>;
   };
   net?: {
     getText(

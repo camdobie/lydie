@@ -426,7 +426,7 @@ export type DatabaseProperty = z.infer<typeof DatabaseProperty>;
 
 // ---- Views
 
-export const VIEW_TYPES = ["table", "board", "list", "calendar", "chart"] as const;
+export const VIEW_TYPES = ["table", "board", "list", "calendar", "chart", "map"] as const;
 export const ViewType = z.enum(VIEW_TYPES).meta({ id: "ViewType" });
 export type ViewType = z.infer<typeof ViewType>;
 
@@ -548,6 +548,7 @@ export const ViewLayout = z
     ),
     calendarMode: z.enum(["month", "week"]).optional(),
     showWeekends: z.boolean().optional(),
+    mapPropertyId: PropertyReference.optional().describe("map: the location property placing rows"),
     colorColumns: z.boolean().optional().describe("board"),
     chart: ChartSettings.optional().describe("chart"),
   })

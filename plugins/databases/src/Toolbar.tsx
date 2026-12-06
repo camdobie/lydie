@@ -549,6 +549,7 @@ function MoveButtons({ columns, id }: { columns: ReturnType<typeof allColumns>; 
 function ViewSettings() {
   const { view } = useViewContext();
   if (view.type === "calendar") return <CalendarSettings />;
+  if (view.type === "map") return <MapSettings />;
   if (view.type === "board") return <CardSettings title="Cards" />;
   if (view.type === "list") return <CardSettings title="Rows" />;
   return null;
@@ -676,6 +677,36 @@ function CalendarSettings() {
       >
         Show weekends
       </Switch>
+    </DisplaySection>
+  );
+}
+
+function MapSettings() {
+  const { definition, view, updateView } = useViewContext();
+  const locations = definition.properties.filter((p) => p.type === "location");
+  const layout = view.config.layout;
+  if (locations.length === 0) return null;
+  return (
+    <DisplaySection title="Map">
+      <SettingRow label="Show by">
+        <Select
+          size="sm"
+          aria-label="Map location property"
+          selectedKey={layout.mapPropertyId ?? locations[0]?.id ?? null}
+          onSelectionChange={(key) =>
+            updateView(
+              { layout: { ...layout, mapPropertyId: String(key) } },
+              { label: "Map location" },
+            )
+          }
+        >
+          {locations.map((p) => (
+            <SelectItem key={p.id} id={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </Select>
+      </SettingRow>
     </DisplaySection>
   );
 }

@@ -29,6 +29,7 @@ import { withSearch } from "./filter-model.ts";
 import { FilterUiProvider, isFilterKey, useFilterUi } from "./filter-ui.tsx";
 import { FoldedTitle } from "./FoldedTitle.tsx";
 import { ListView } from "./ListView.tsx";
+import { MapView } from "./map/MapView.tsx";
 import { overlayStorageKey, pruneOverlay } from "./overlay.ts";
 import { PageSheetHost } from "./PageSheet.tsx";
 import { SheetTitle } from "./SheetTitle.tsx";
@@ -302,6 +303,8 @@ function ActiveView({ compact }: { compact: boolean }) {
       return <CalendarView />;
     case "chart":
       return <ChartView size={compact ? "card" : "page"} />;
+    case "map":
+      return <MapView compact={compact} />;
     default:
       return <TableView flow={compact} />;
   }

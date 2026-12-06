@@ -327,7 +327,11 @@ const platform: Platform = {
       : null,
   net: { getText: (url) => invoke("net:get-text", { url }) },
   places: bootstrap.capabilities.places
-    ? { search: (query) => invoke("places:search", { query }) }
+    ? {
+        search: (query) => invoke("places:search", { query }),
+        geocode: (address) => invoke("places:geocode", { address }),
+        snapshot: (options) => invoke("places:snapshot", options),
+      }
     : null,
   openExternal: (url) => invoke("shell:open-external", { url }),
   setColorScheme: (scheme) => void invoke("app:set-color-scheme", { scheme }),
