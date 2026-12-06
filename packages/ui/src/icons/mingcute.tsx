@@ -24,6 +24,23 @@ function createIcon(name: string, elements: readonly IconElement[]): Icon {
   return MingcuteIcon;
 }
 
+// A map pin (the Location property). Drawn to match the outline icons at this size.
+export const MapPinRegular = createIcon("MapPinRegular", [
+  [
+    "path",
+    {
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinejoin: "round",
+      d: "M12 21.5s-7-6.1-7-11.6a7 7 0 0 1 14 0c0 5.5-7 11.6-7 11.6Z",
+    },
+  ],
+  [
+    "circle",
+    { fill: "none", stroke: "currentColor", strokeWidth: "2", cx: "12", cy: "10", r: "2.5" },
+  ],
+]);
 export const AddRegular = createIcon("AddRegular", [
   [
     "path",

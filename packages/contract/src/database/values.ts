@@ -40,6 +40,7 @@ export function checkValue(p: Typed, value: PropertyValue): ValueCheck {
     case "url":
     case "email":
     case "phone":
+    case "location":
       if (typeof value === "number") return { ok: true, value: String(value) };
       return typeof value === "string" ? { ok: true, value } : fail("Expected text");
     case "number": {
@@ -161,6 +162,7 @@ export function convertValue(
     case "url":
     case "email":
     case "phone":
+    case "location":
       return text;
     case "number": {
       if (typeof value === "number") return value;

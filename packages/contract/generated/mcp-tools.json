@@ -2551,6 +2551,7 @@
               "url",
               "email",
               "phone",
+              "location",
               "person",
               "files",
               "relation",

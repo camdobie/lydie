@@ -40,6 +40,7 @@ export const TYPE_LABELS: Record<PropertyType, string> = {
   url: "URL",
   email: "Email",
   phone: "Phone",
+  location: "Location",
   person: "Person",
   files: "Files",
   relation: "Relation",
@@ -66,6 +67,7 @@ export const TYPE_GLYPHS: Record<PropertyType, string> = {
   url: "🔗",
   email: "@",
   phone: "☎",
+  location: "⌖",
   person: "👤",
   files: "📎",
   relation: "↗",
@@ -91,6 +93,7 @@ export const ADDABLE_TYPES: readonly PropertyType[] = [
   "url",
   "email",
   "phone",
+  "location",
   "person",
   "files",
   "relation",
@@ -114,6 +117,7 @@ export const PAGE_TYPES: readonly PropertyType[] = [
   "url",
   "email",
   "phone",
+  "location",
 ];
 
 export const OPTION_COLORS: Record<Color, string> = {
@@ -207,6 +211,13 @@ export function formatDate(iso: string): string {
 }
 
 // A stored timestamp (UTC, `…Z`) in the reader's local time, in formatDate's form.
+// Where a Location value opens: the Maps app on a Mac, Apple Maps on the web elsewhere.
+export function mapsUrl(address: string): string {
+  const q = encodeURIComponent(address.trim());
+  const mac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform ?? "");
+  return mac ? `maps://?q=${q}` : `https://maps.apple.com/?q=${q}`;
+}
+
 export function formatTimestamp(iso: string): string {
   const t = new Date(iso);
   if (Number.isNaN(t.getTime())) return formatDate(iso);

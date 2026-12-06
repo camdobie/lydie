@@ -513,6 +513,7 @@ function groupValue(
     case "url":
     case "email":
     case "phone":
+    case "location":
       return key;
     case "number":
       return Number.isFinite(Number(key)) ? Number(key) : undefined;

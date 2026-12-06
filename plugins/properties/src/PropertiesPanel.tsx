@@ -731,6 +731,7 @@ const TEXT_TYPES: ReadonlySet<PropertyType> = new Set([
   "url",
   "email",
   "phone",
+  "location",
   "number",
 ]);
 

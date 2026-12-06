@@ -15,7 +15,7 @@ export function inferType(value: unknown, chosen?: PropertyType | null): Propert
   if (typeof value === "number") return "number";
   if (Array.isArray(value)) return "multiSelect";
   if (typeof value === "string") {
-    if (chosen === "text" || chosen === "phone") return chosen;
+    if (chosen === "text" || chosen === "phone" || chosen === "location") return chosen;
     if (DATE.test(value)) return "date";
     if (/^https?:\/\//i.test(value)) return "url";
     if (EMAIL.test(value)) return "email";

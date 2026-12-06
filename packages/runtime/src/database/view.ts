@@ -97,6 +97,7 @@ const TEXT = new Set([
   "url",
   "email",
   "phone",
+  "location",
   "select",
   "status",
   "createdBy",

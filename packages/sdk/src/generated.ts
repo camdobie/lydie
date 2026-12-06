@@ -779,6 +779,7 @@ export type PropertyType =
   | "url"
   | "email"
   | "phone"
+  | "location"
   | "person"
   | "files"
   | "relation"

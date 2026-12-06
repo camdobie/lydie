@@ -51,6 +51,7 @@ export function parseCell(
     case "url":
     case "email":
     case "phone":
+    case "location":
       return { value: trimmed };
     case "number": {
       const n = parseNumberText(trimmed);

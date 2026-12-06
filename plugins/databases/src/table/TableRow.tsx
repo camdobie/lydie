@@ -243,7 +243,14 @@ const GridCell = memo(function GridCell({
 });
 
 // Values that are text wrap; pills and chips keep to one line.
-const WRAPS: ReadonlySet<string> = new Set(["text", "url", "email", "phone", "formula"]);
+const WRAPS: ReadonlySet<string> = new Set([
+  "text",
+  "url",
+  "email",
+  "phone",
+  "location",
+  "formula",
+]);
 // Literal classes, for Tailwind.
 const CLAMP: Record<number, string> = {
   2: "line-clamp-2",

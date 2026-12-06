@@ -2,7 +2,7 @@
 // per visible cell.
 import { docPath } from "@lydie/contract";
 import type { RelatedRow } from "@lydie/contract";
-import { Avatar, CheckboxMark, FileFilled, focusRingClass } from "@lydie/ui";
+import { Avatar, CheckboxMark, FileFilled, focusRingClass, MapPinRegular } from "@lydie/ui";
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 
@@ -15,6 +15,7 @@ import {
   formatDate,
   isEmptyValue,
   isUrlLike,
+  mapsUrl,
   OPTION_COLORS,
   optionFor,
   parseDateValue,
@@ -106,6 +107,25 @@ export const PropertyValueView = memo(function PropertyValueView({
           {String(value)}
         </a>
       );
+    case "location": {
+      const text = String(value);
+      return (
+        <span className="flex min-w-0 items-start gap-1">
+          <a
+            href={mapsUrl(text)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${text} in Maps`}
+            title="Open in Maps"
+            onClick={(event) => event.stopPropagation()}
+            className="mt-[0.2em] shrink-0 rounded text-gray-500 hover:text-gray-800"
+          >
+            <MapPinRegular className="size-3.5" />
+          </a>
+          <span className={`min-w-0 ${truncate}`}>{text}</span>
+        </span>
+      );
+    }
     case "person":
     case "createdBy":
     case "updatedBy":

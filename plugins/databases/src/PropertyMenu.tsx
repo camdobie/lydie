@@ -55,7 +55,17 @@ import { allColumns, withColumn } from "./view-model.ts";
 const TYPE_GROUPS: readonly { title: string; types: readonly PropertyType[] }[] = [
   {
     title: "Basic",
-    types: ["text", "number", "select", "multiSelect", "status", "date", "checkbox", "person"],
+    types: [
+      "text",
+      "number",
+      "select",
+      "multiSelect",
+      "status",
+      "date",
+      "checkbox",
+      "person",
+      "location",
+    ],
   },
   { title: "Links and files", types: ["url", "email", "phone", "files"] },
   { title: "From other pages", types: ["relation", "rollup", "formula"] },

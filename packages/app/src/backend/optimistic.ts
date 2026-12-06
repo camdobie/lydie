@@ -194,6 +194,7 @@ const STORED = new Set([
   "url",
   "email",
   "phone",
+  "location",
   "person",
   "files",
   "relation",

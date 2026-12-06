@@ -81,7 +81,8 @@ export function checkDownloadUrl(url: string, apiUrl: string): URL {
   return parsed;
 }
 
-const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+// maps: opens an address in Apple Maps (the Location property).
+const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:", "maps:"]);
 
 export function checkExternalUrl(url: string): URL {
   if (!URL.canParse(url)) throw new PlatformError("invalid-argument", "Not a URL");

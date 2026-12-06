@@ -39,6 +39,7 @@ import type { PropertyLike } from "./values.ts";
 import {
   isUrlLike,
   joinDate,
+  mapsUrl,
   OPTION_COLORS,
   optionsOf,
   parseDateValue,
@@ -69,6 +70,7 @@ export function PropertyEditor(props: PropertyEditorProps) {
     case "url":
     case "email":
     case "phone":
+    case "location":
       return <TextEditor {...props} />;
     case "number":
       return <NumberEditor {...props} />;
@@ -211,6 +213,18 @@ function TextEditor({ property, value, initialText, onChange, onClose }: Propert
           className="self-start text-gray-600"
         >
           Open {property.type === "email" ? "mail" : "link"}
+        </LinkButton>
+      )}
+      {property.type === "location" && text.trim() !== "" && (
+        <LinkButton
+          variant="ghost"
+          size="xs"
+          href={mapsUrl(text)}
+          target="_blank"
+          rel="noreferrer"
+          className="self-start text-gray-600"
+        >
+          Open in Maps
         </LinkButton>
       )}
     </div>

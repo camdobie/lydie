@@ -34,6 +34,7 @@ export function operatorsFor(type: PropertyType): readonly FilterOp[] {
     case "url":
     case "email":
     case "phone":
+    case "location":
       return TEXT;
     case "number":
     case "uniqueId":
