@@ -11,6 +11,7 @@ import type {
   MenuItem,
   NetResponse,
   PickedFile,
+  PlaceSuggestion,
   RecentFolder,
   ScreenCaptureState,
   TrackpadScroll,
@@ -247,6 +248,8 @@ export const invokeContract = {
   "shell:open-external": channel()(z.object({ url: z.string().max(8192) }).strict()),
   // platform.net (main/net-get.ts): an https GET outside the page's CORS rules, for feeds.
   "net:get-text": channel<NetResponse>()(z.object({ url: z.string().max(8192) }).strict()),
+  // platform.places (main/places.ts): Apple's place suggestions for the Location property.
+  "places:search": channel<PlaceSuggestion[]>()(z.object({ query: z.string().max(200) }).strict()),
   "app:set-color-scheme": channel()(
     z.object({ scheme: z.enum(["light", "dark", "system"]) }).strict(),
   ),

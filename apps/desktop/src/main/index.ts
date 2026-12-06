@@ -30,6 +30,7 @@ import {
   hideMenuBar,
   setDockMenu,
 } from "./menus.ts";
+import { loadPlaces } from "./places.ts";
 import { handleAppScheme, registerAppScheme } from "./protocol.ts";
 import { SecretStore, secureStorageExpected } from "./secrets.ts";
 import { hardenSessions } from "./security.ts";
@@ -265,6 +266,7 @@ async function start() {
   );
 
   const trackpad = loadTrackpad(mainDir);
+  const places = loadPlaces(mainDir);
   const capabilities: Capabilities = {
     kind: "desktop",
     os,
@@ -279,6 +281,7 @@ async function start() {
     services: true,
     globalShortcuts: true,
     ...(trackpad ? { trackpad: true } : {}),
+    ...(places ? { places: true } : {}),
   };
 
   const urlFor = (kind: WindowKind) => {
@@ -496,6 +499,7 @@ async function start() {
     shortcuts,
     keepRunning,
     defaultMenu: fallbackMenu,
+    places,
     apiUrl,
     downloads,
     appLock,

@@ -35,6 +35,8 @@ export type Capabilities = {
   // `trackpad` reports scroll gestures with their phases, so two-finger swipes can go back and
   // forward (macOS desktop). Absent means false.
   readonly trackpad?: boolean;
+  // `places` suggests places as an address is typed (macOS: Apple's, as in Maps).
+  readonly places?: boolean;
 };
 
 // A finger phase of a trackpad (or Magic Mouse) scroll gesture, as AppKit reports it.
@@ -373,6 +375,14 @@ export type NetResponse = {
   readonly url: string;
 };
 
+// A place Apple's search suggests: its name and address (the subtitle may be empty).
+export type PlaceSuggestion = { title: string; subtitle: string };
+
+export type Places = {
+  // Suggestions for what has been typed so far; a newer call answers older ones with [].
+  search(query: string): Promise<PlaceSuggestion[]>;
+};
+
 export type Net = {
   getText(url: string): Promise<NetResponse>;
 };
@@ -496,6 +506,8 @@ export type Platform = {
   readonly downloads?: Downloads | null;
   // Absent (or null) in the browser, where only the page's own fetch (and its CORS rules) exists.
   readonly net?: Net | null;
+  // Absent (or null) where the shell has no place search (`capabilities.places`).
+  readonly places?: Places | null;
   // Opens an http(s) or mailto URL in the system browser or mail client.
   openExternal(url: string): Promise<void>;
   // The app's colour scheme, for native UI the page cannot style (context and app menus, dialogs).

@@ -651,6 +651,9 @@ export function createHost(options: HostOptions): Host {
     },
     href: (path, title = null) => (links ? links.href(path, title) : path),
     ...(platform.net ? { net: { getText: (url: string) => platform.net!.getText(url) } } : {}),
+    ...(platform.places
+      ? { places: { search: (query: string) => platform.places!.search(query) } }
+      : {}),
     activeTab: activeTabStable,
     subscribeActiveTab,
     setTabState: (tabId, state) => layout.dispatch({ type: "setTabState", tabId, state }),

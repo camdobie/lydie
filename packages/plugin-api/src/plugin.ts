@@ -518,6 +518,11 @@ export type AppApi = {
   // An https GET made by the shell, outside the page's cross-origin rules (desktop only; absent
   // in the browser, where `fetch` and its CORS rules are all there is). For feeds that send no
   // CORS headers. Public https addresses only, text up to 5 MB, no cookies (@lydie/platform `Net`).
+  // Place suggestions as an address is typed (desktop on macOS: Apple's, as in Maps; absent
+  // elsewhere). What is typed goes to Apple. A newer search answers older ones with [].
+  places?: {
+    search(query: string): Promise<{ title: string; subtitle: string }[]>;
+  };
   net?: {
     getText(
       url: string,

@@ -1,5 +1,5 @@
-// Builds native/trackpad.mm into native/build/trackpad.node: a universal (arm64 + x64) Node-API
-// addon, compiled with Xcode's clang (no node-gyp). macOS only; elsewhere it does nothing.
+// Builds native/*.mm (trackpad, places) into native/build/*.node: universal (arm64 + x64) Node-API
+// addons, compiled with Xcode's clang (no node-gyp). macOS only; elsewhere it does nothing.
 // `--optional` (development) warns instead of failing, so the app starts without swipe gestures.
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -16,39 +16,54 @@ const headers = (createRequire(import.meta.url)("node-api-headers") as { include
 const outDir = join(desktopDir, "native", "build");
 mkdirSync(outDir, { recursive: true });
 
-const result = spawnSync(
-  "xcrun",
-  [
-    "clang++",
-    "-std=c++20",
-    "-fobjc-arc",
-    "-O2",
-    "-bundle",
-    // Node-API symbols resolve against Electron at load time.
-    "-undefined",
-    "dynamic_lookup",
-    "-arch",
-    "arm64",
-    "-arch",
-    "x86_64",
-    "-mmacosx-version-min=12.0",
-    "-DNODE_GYP_MODULE_NAME=trackpad",
-    "-DNAPI_VERSION=8",
-    `-I${headers}`,
-    "-framework",
-    "AppKit",
-    join(desktopDir, "native", "trackpad.mm"),
-    "-o",
-    join(outDir, "trackpad.node"),
-  ],
-  { stdio: "inherit" },
-);
+// Each addon: its source in native/, the frameworks it links, and what goes without it.
+const ADDONS = [
+  {
+    name: "trackpad",
+    frameworks: ["AppKit"],
+    without: "starting without two-finger swipe navigation",
+  },
+  {
+    name: "places",
+    frameworks: ["Foundation", "MapKit"],
+    without: "starting without place suggestions for Location properties",
+  },
+];
 
-if (result.status !== 0) {
-  const message = "[desktop] could not build native/trackpad.mm (needs Xcode command line tools)";
-  if (!optional) {
-    console.error(message);
-    process.exit(1);
+let failed = false;
+for (const addon of ADDONS) {
+  const result = spawnSync(
+    "xcrun",
+    [
+      "clang++",
+      "-std=c++20",
+      "-fobjc-arc",
+      "-O2",
+      "-bundle",
+      // Node-API symbols resolve against Electron at load time.
+      "-undefined",
+      "dynamic_lookup",
+      "-arch",
+      "arm64",
+      "-arch",
+      "x86_64",
+      "-mmacosx-version-min=12.0",
+      `-DNODE_GYP_MODULE_NAME=${addon.name}`,
+      "-DNAPI_VERSION=8",
+      `-I${headers}`,
+      ...addon.frameworks.flatMap((f) => ["-framework", f]),
+      join(desktopDir, "native", `${addon.name}.mm`),
+      "-o",
+      join(outDir, `${addon.name}.node`),
+    ],
+    { stdio: "inherit" },
+  );
+  if (result.status !== 0) {
+    const message = `[desktop] could not build native/${addon.name}.mm (needs Xcode command line tools)`;
+    if (!optional) {
+      console.error(message);
+      failed = true;
+    } else console.warn(`${message}; ${addon.without}`);
   }
-  console.warn(`${message}; starting without two-finger swipe navigation`);
 }
+if (failed) process.exit(1);

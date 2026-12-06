@@ -31,7 +31,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import { useBackend, useOps, useWorkspace } from "../react.tsx";
+import { useApp, useBackend, useOps, useWorkspace } from "../react.tsx";
 import { useDatabase, useDatabaseView } from "./hooks.ts";
 import { useMembers } from "./members.ts";
 import { fileLabel, OptionPill, RelationChips } from "./PropertyValueView.tsx";
@@ -70,8 +70,9 @@ export function PropertyEditor(props: PropertyEditorProps) {
     case "url":
     case "email":
     case "phone":
-    case "location":
       return <TextEditor {...props} />;
+    case "location":
+      return <LocationEditor {...props} />;
     case "number":
       return <NumberEditor {...props} />;
     case "select":
@@ -215,7 +216,134 @@ function TextEditor({ property, value, initialText, onChange, onClose }: Propert
           Open {property.type === "email" ? "mail" : "link"}
         </LinkButton>
       )}
-      {property.type === "location" && text.trim() !== "" && (
+    </div>
+  );
+}
+
+// ---- Location
+
+type Place = { title: string; subtitle: string };
+
+// What a picked place is saved as: its name, then its address.
+export function placeText({ title, subtitle }: Place): string {
+  return subtitle.trim() ? `${title}, ${subtitle}` : title;
+}
+
+// An address field with Apple's place suggestions as you type (where the app has place search).
+function LocationEditor({ property, value, initialText, onChange, onClose }: PropertyEditorProps) {
+  const app = useApp();
+  const original = value === null || value === undefined ? "" : String(value);
+  const [text, setText] = useState(initialText ?? original);
+  // Suggestions only after typing, not for the value the field opens with.
+  const [typed, setTyped] = useState(initialText !== undefined);
+  const [places, setPlaces] = useState<readonly Place[]>([]);
+  const [active, setActive] = useState(-1);
+  const ref = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  const listId = useId();
+  const placeSearch = app.places;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  useEffect(() => {
+    if (!placeSearch || !typed || text.trim().length < 2) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void placeSearch.search(text).then(
+        (found) => {
+          if (!live) return;
+          setPlaces(found);
+          setActive(-1);
+        },
+        () => live && setPlaces([]),
+      );
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [placeSearch, typed, text]);
+
+  const save = (next: string) => {
+    if (done.current) return;
+    if (next === original) return;
+    done.current = true;
+    onChange(next.trim() === "" ? null : next);
+  };
+  const choose = (place: Place) => {
+    save(placeText(place));
+    done.current = true;
+    onClose("commit");
+  };
+  const shown = typed && text.trim().length >= 2 ? places : [];
+
+  return (
+    <div className={panel}>
+      <input
+        ref={ref}
+        type="text"
+        role="combobox"
+        aria-label={property.name}
+        aria-expanded={shown.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        aria-autocomplete="list"
+        value={text}
+        placeholder="Search for a place or address"
+        onChange={(event) => {
+          setText(event.target.value);
+          setTyped(true);
+        }}
+        onKeyDown={(event) => {
+          if (shown.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            // -1 is the field itself; wraps round through the list.
+            setActive((i) => ((i + 1 + step + shown.length + 1) % (shown.length + 1)) - 1);
+            return;
+          }
+          const picked = active >= 0 && active < shown.length ? shown[active] : undefined;
+          if (event.key === "Enter" && picked && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.stopPropagation();
+            choose(picked);
+            return;
+          }
+          if (event.key === "Escape") done.current = true;
+          closeKeys(event, () => save(text), onClose);
+        }}
+        onBlur={() => save(text)}
+        className={`${inputClass} h-7 rounded-md bg-transparent text-sm`}
+      />
+      {shown.length > 0 && (
+        <div id={listId} role="listbox" aria-label="Suggested places" className="flex flex-col">
+          {shown.map((place, i) => (
+            <div
+              key={`${place.title}|${place.subtitle}`}
+              id={`${listId}-${i}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={i === active}
+              // Before the field's blur, which would save the typed text instead.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(place)}
+              onMouseEnter={() => setActive(i)}
+              className={`flex cursor-default flex-col rounded-md px-2 py-1.5 ${i === active ? "bg-gray-950/5" : ""}`}
+            >
+              <span className="truncate text-gray-900">{place.title}</span>
+              {place.subtitle && (
+                <span className="truncate text-xs text-gray-500">{place.subtitle}</span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {text.trim() !== "" && (
         <LinkButton
           variant="ghost"
           size="xs"

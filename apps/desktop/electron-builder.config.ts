@@ -104,6 +104,8 @@ const config: Configuration = {
     "out/preload/**",
     // The trackpad addon (scripts/build-native.ts; macOS, universal). Unpacked as a *.node.
     "native/build/trackpad.node",
+    // Place suggestions for Location properties (native/places.mm; macOS).
+    "native/build/places.node",
     "!**/*.map",
     // Build inputs of better-sqlite3 (it ships prebuilds): sources and node-addon-api.
     "!node_modules/better-sqlite3/{deps,src,docs,node_modules}/**",
