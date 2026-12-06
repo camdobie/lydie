@@ -206,6 +206,14 @@ export function formatDate(iso: string): string {
   return m[4] ? `${date} ${m[4]}:${m[5]}` : date;
 }
 
+// A stored timestamp (UTC, `…Z`) in the reader's local time, in formatDate's form.
+export function formatTimestamp(iso: string): string {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return formatDate(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${MONTHS[t.getMonth()]} ${t.getDate()}, ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+}
+
 export function formatNumber(value: number, config: PropertyConfig): string {
   const decimals = config.decimals;
   switch (config.numberFormat) {
@@ -263,7 +271,7 @@ export function valueText(
     }
     case "createdTime":
     case "updatedTime":
-      return typeof value === "string" ? formatDate(value.replace("Z", "")) : String(value);
+      return typeof value === "string" ? formatTimestamp(value) : String(value);
     case "relation":
       if (related) return related.map((r) => r.title || "Untitled").join(", ");
       return Array.isArray(value) ? value.join(", ") : String(value);
