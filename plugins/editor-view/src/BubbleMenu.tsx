@@ -1,4 +1,4 @@
-import { useContributions } from "@lydie/plugin-api";
+import { useContributions, useDeviceSetting } from "@lydie/plugin-api";
 import {
   activeBackgroundColor,
   activeTextColor,
@@ -12,6 +12,7 @@ import {
 } from "@lydie/plugin-api/editor";
 import type { Editor } from "@lydie/plugin-api/editor";
 import {
+  addRecentColor,
   BoldRegular,
   CodeRegular,
   ColorMenu,
@@ -19,7 +20,7 @@ import {
   ItalicRegular,
   StrikethroughRegular,
 } from "@lydie/plugin-api/ui";
-import type { EditorToolbarItem } from "@lydie/plugin-api/ui";
+import type { EditorToolbarItem, RecentColor } from "@lydie/plugin-api/ui";
 import type { ReactNode } from "react";
 
 const ICONS: Record<string, ReactNode> = {
@@ -48,7 +49,11 @@ export function BubbleMenu({ editor, docId, tabId }: Props) {
           }
         : null,
   });
+  // The colours last picked on this device, for the menu's "Recently used" row.
+  const [recent, setRecent] = useDeviceSetting<RecentColor[]>("recentColors", []);
   if (!state) return null;
+  const remember = (kind: RecentColor["kind"], id: string | null) =>
+    setRecent(addRecentColor(recent, id ? { kind, id } : null));
   const items: EditorToolbarItem[] = markActions
     .filter((action) => ICONS[action.id])
     .map((action) => ({
@@ -85,8 +90,15 @@ export function BubbleMenu({ editor, docId, tabId }: Props) {
           textColor={state.textColor}
           // A plain ==highlight== has no swatch of its own; it shows as yellow.
           backgroundColor={state.backgroundColor === "default" ? "yellow" : state.backgroundColor}
-          onTextColor={(id) => setTextColor(editor, id)}
-          onBackgroundColor={(id) => setBackgroundColor(editor, id)}
+          onTextColor={(id) => {
+            setTextColor(editor, id);
+            remember("text", id);
+          }}
+          onBackgroundColor={(id) => {
+            setBackgroundColor(editor, id);
+            remember("background", id);
+          }}
+          recent={recent}
         />
       }
     />
