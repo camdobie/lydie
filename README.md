@@ -1,7 +1,11 @@
 # Lydie (with a few extras)
 
 This is a personal fork of [Lydie](https://github.com/lydiehq/lydie) (AGPL-3.0), taken from upstream
-`319422ed` on 5 December 2026. All credit for the app goes to its authors. On top of it:
+`319422ed` on 5 December 2026. All credit for the app goes to its authors.
+
+**To install it on your Mac, follow [INSTALL.md](INSTALL.md).**
+
+On top of Lydie, this version adds:
 
 - **Map view** for collections: pages as pins on an Apple map, placed by a Location property. Zoom
   with +/−, drag to move, click a pin to open its page (macOS).
