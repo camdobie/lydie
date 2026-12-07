@@ -1,4 +1,26 @@
-# Lydie
+# Lydie (with a few extras)
+
+This is a personal fork of [Lydie](https://github.com/lydiehq/lydie) (AGPL-3.0), taken from upstream
+`319422ed` on 5 December 2026. All credit for the app goes to its authors. On top of it:
+
+- **Map view** for collections: pages as pins on an Apple map, placed by a Location property. Zoom
+  with +/−, drag to move, click a pin to open its page (macOS).
+- **Location property**: an address with Apple place suggestions as you type, and a link that opens
+  Apple Maps (suggestions on macOS).
+- **Text and background colours** in the selection toolbar, with a "Recently used" row.
+- **Sidebar**: collapse-all and expand-all buttons.
+- **Tasks page**: every checkbox in the folder, grouped by folder or collection, ticked in place.
+- **Home**: favorites as cards, and the newest open tasks.
+- **Created and Updated** shown in local time; page history from the "Edited …" label.
+- `scripts/install-local-mac.sh`: builds the Mac app and installs it in /Applications. Optional:
+  make a self-signed code-signing certificate named "Lydie Local Signing" in Keychain Access, so
+  macOS asks for the keychain only once per rebuild.
+
+Apple Maps features send what is searched to Apple, as the Maps app does. They need the Mac app.
+
+---
+
+## About Lydie
 
 A writing app that works on a folder of Markdown files, or against a hosted workspace. Web and desktop
 (Electron) from one React app.
