@@ -63,8 +63,8 @@ int main(void) {
       double pad = MAX(MAX(rect.size.width, rect.size.height) * 0.2, 6000.0);
       region = MKCoordinateRegionForMapRect(MKMapRectInset(rect, -pad, -pad));
     } else {
-      // Australia, for a map with nothing on it yet.
-      region = MKCoordinateRegionMake(CLLocationCoordinate2DMake(-27, 134), MKCoordinateSpanMake(40, 40));
+      // The world, for a map with nothing on it yet.
+      region = MKCoordinateRegionMake(CLLocationCoordinate2DMake(20, 0), MKCoordinateSpanMake(120, 300));
     }
 
     [NSApplication sharedApplication];

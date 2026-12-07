@@ -22,18 +22,18 @@ const entry = (id: string, title: string, parentId: string | null, properties = 
 function show() {
   const bodies: Record<string, string> = {
     db: "",
-    gig: "- [ ] Send the setlist #vivid\n- [x] Book the van",
+    gig: "- [ ] Send the setlist #band\n- [x] Book the van",
     shop: "# List\n- [ ] Muffins\n- [ ] Muffins",
   };
   const tree = [
-    entry("db", "VIVID Gigs", null),
+    entry("db", "Band Gigs", null),
     entry("gig", "Wedding", "db", { tags: ["gigs"] }),
     entry("shop", "Shopping", null),
   ];
   const states: Record<string, LiveState<unknown>> = {
     "doc.tree": { data: tree, isLoading: false, error: undefined },
     "database.list": {
-      data: [{ id: "db", title: "VIVID Gigs" }],
+      data: [{ id: "db", title: "Band Gigs" }],
       isLoading: false,
       error: undefined,
     },
@@ -107,13 +107,13 @@ function show() {
 test("a card per folder or collection, its pages inside with their tasks and tags", async () => {
   show();
   await waitFor(() => expect(screen.getAllByTestId("task-row").length).toBe(3));
-  // VIVID Gigs (a collection, with the Wedding page in it) and Shopping (a page at the top).
+  // Band Gigs (a collection, with the Wedding page in it) and Shopping (a page at the top).
   expect(screen.getAllByTestId("task-card").length).toBe(2);
-  const gigs = screen.getByRole("region", { name: "VIVID Gigs" }).textContent ?? "";
+  const gigs = screen.getByRole("region", { name: "Band Gigs" }).textContent ?? "";
   expect(gigs).toContain("Collection");
   expect(gigs).toContain("Wedding");
   expect(gigs).toContain("Send the setlist");
-  expect(gigs).toContain("vivid");
+  expect(gigs).toContain("band");
   expect(gigs).toContain("gigs");
   expect(screen.getByRole("region", { name: "Shopping" }).textContent).toContain("Muffins");
   expect(screen.queryByText("Book the van")).toBeNull();

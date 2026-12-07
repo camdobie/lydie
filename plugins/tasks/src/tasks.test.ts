@@ -7,7 +7,7 @@ test("finds open and done tasks in lists, not in code or tables", () => {
     "# Shopping",
     "- [ ] Muffins",
     "  * [x] Cheese slices #dairy",
-    "1. [ ] Call **Sam** about [[Gigs/VIVID|the gig]] #work #vivid",
+    "1. [ ] Call **Sam** about [[Gigs/Summer tour|the gig]] #work #band",
     "- not a task [ ]",
     "| Shake | - [x] |",
     "```",
@@ -19,7 +19,7 @@ test("finds open and done tasks in lists, not in code or tables", () => {
   expect(tasks.map((t) => [t.line, t.done, t.text, t.tags])).toEqual([
     [1, false, "Muffins", []],
     [2, true, "Cheese slices", ["dairy"]],
-    [3, false, "Call Sam about the gig", ["work", "vivid"]],
+    [3, false, "Call Sam about the gig", ["work", "band"]],
     [9, false, "", []],
   ]);
 });
